@@ -5,7 +5,7 @@ import { formatClock, formatWhen } from "../lib/time";
 import { useEvents } from "../hooks/useEvents";
 import { useFactoryData } from "../state/FactoryData";
 import type { Machine } from "../types";
-import { ReadingsTable } from "./ReadingsTable";
+import { ReadingGauges } from "./ReadingGauges";
 import { SectionLabel } from "./SectionLabel";
 
 // Running is normal, so it stays grey; only abnormal states get colour.
@@ -82,7 +82,7 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
             ? "All readings in normal range."
             : `${flagged.length} reading${flagged.length > 1 ? "s" : ""} out of normal range: ${flagged.map((r) => r.label.toLowerCase()).join(", ")}.`}
         </Text>
-        <ReadingsTable readings={readings} />
+        <ReadingGauges readings={readings} />
       </Box>
       {children}
       <Box as="section">

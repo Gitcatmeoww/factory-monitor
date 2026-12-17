@@ -86,3 +86,24 @@ export function readingsFor(
 export function outOfRange(readings: Reading[]): Reading[] {
   return readings.filter((r) => r.status !== "normal");
 }
+
+export interface GaugeScale {
+  lo: number;
+  hi: number;
+  /** Position of a value on the gauge, 0–100 (%). */
+  at: (v: number) => number;
+}
+
+/**
+ * The axis for one reading's gauge: the normal range plus a margin either side, widened to
+ * include the current value, so the normal band always sits in a stable middle position and
+ * an out-of-range marker is visibly outside it. Never below 0 (readings are clamped at 0).
+ */
+export function gaugeScale(r: Pick<Reading, "value" | "min" | "max">): GaugeScale {
+  const span = Math.max(r.max - r.min, 1e-9);
+  const margin = span * 0.35;
+  const lo = Math.max(0, Math.min(r.min - margin, r.value));
+  const hi = Math.max(r.max + margin, r.value + span * 0.05);
+  const at = (v: number) => Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100));
+  return { lo, hi, at };
+}

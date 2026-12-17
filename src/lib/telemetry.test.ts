@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Machine } from "../types";
 import machinesData from "../mocks/data/machines.json";
-import { NORMAL_RANGES, outOfRange, readingsFor } from "./telemetry";
+import { gaugeScale, NORMAL_RANGES, outOfRange, readingsFor } from "./telemetry";
 
 const machines = machinesData as Machine[];
 const byId = (id: string) => machines.find((m) => m.id === id)!;
@@ -134,5 +134,36 @@ describe("outOfRange", () => {
 
   it("returns [] for empty input", () => {
     expect(outOfRange([])).toEqual([]);
+  });
+});
+
+describe("gaugeScale", () => {
+  it("puts the normal band inside the axis with room either side", () => {
+    const g = gaugeScale({ value: 50, min: 20, max: 80 });
+    expect(g.at(20)).toBeGreaterThan(0);
+    expect(g.at(80)).toBeLessThan(100);
+    expect(g.at(50)).toBeGreaterThan(g.at(20));
+    expect(g.at(50)).toBeLessThan(g.at(80));
+  });
+
+  it("widens the axis so a high value stays on the gauge, beyond the band", () => {
+    const g = gaugeScale({ value: 300, min: 20, max: 80 });
+    expect(g.hi).toBeGreaterThan(300);
+    expect(g.at(300)).toBeLessThan(100);
+    expect(g.at(300)).toBeGreaterThan(g.at(80));
+  });
+
+  it("never goes below zero and keeps a low value left of the band", () => {
+    const g = gaugeScale({ value: 0, min: 2, max: 8 });
+    expect(g.lo).toBe(0);
+    expect(g.at(0)).toBe(0);
+    expect(g.at(0)).toBeLessThan(g.at(2));
+  });
+
+  it("clamps positions to 0–100 and survives a zero-width range", () => {
+    const g = gaugeScale({ value: 5, min: 5, max: 5 });
+    expect(g.at(-1000)).toBe(0);
+    expect(g.at(1000)).toBe(100);
+    expect(Number.isFinite(g.at(5))).toBe(true);
   });
 });
