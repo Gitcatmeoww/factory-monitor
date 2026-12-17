@@ -44,3 +44,13 @@ export function formatWhen(ms: number, now: number): string {
 export function formatProblemTime(p: Problem, now: number): string {
   return p.time === null ? "Time unknown" : formatWhen(p.time, now);
 }
+
+/** "HH:MM" in UTC. The shift history is shown in UTC because the API's timestamps are UTC. */
+export function formatUtcClock(ms: number): string {
+  return new Date(ms).toISOString().slice(11, 16);
+}
+
+/** "HH:00" in UTC, for hour axes. */
+export function formatUtcHour(ms: number): string {
+  return `${formatUtcClock(ms).slice(0, 2)}:00`;
+}

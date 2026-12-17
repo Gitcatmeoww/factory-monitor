@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Problem } from "./model";
-import { formatAgo, formatClock, formatProblemTime } from "./time";
+import { formatAgo, formatClock, formatProblemTime, formatUtcClock, formatUtcHour } from "./time";
 
 // Local-time construction so tests pass in any time zone.
 const local = (y: number, mo: number, d: number, h: number, mi: number, s = 0) =>
@@ -80,5 +80,14 @@ describe("formatProblemTime", () => {
   it("shows only the date for problems older than 24h (no '459 days ago')", () => {
     const now = local(2026, 12, 17, 12, 0, 0);
     expect(formatProblemTime(problemAt(local(2025, 9, 14, 10, 25, 0)), now)).toBe("2025-09-14 10:25");
+  });
+});
+
+describe("UTC clock helpers", () => {
+  const t = Date.UTC(2025, 8, 14, 10, 28, 30);
+  it("formats HH:MM and HH:00 in UTC regardless of the viewer's time zone", () => {
+    expect(formatUtcClock(t)).toBe("10:28");
+    expect(formatUtcHour(t)).toBe("10:00");
+    expect(formatUtcHour(Date.UTC(2025, 8, 14, 0, 5))).toBe("00:00");
   });
 });

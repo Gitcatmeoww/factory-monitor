@@ -8,7 +8,7 @@ import type { Machine } from "../types";
 import { ReadingGauges } from "./ReadingGauges";
 import { PanelSection, SectionLabel } from "./SectionLabel";
 
-// Running is normal, so it stays grey; only abnormal states get colour.
+// Running gets a green dot (the "OK" operators expect); abnormal states get their alarm colour.
 const STATUS_STYLE: Record<Machine["status"], { label: string; color: string; bg: string }> = {
   running: { label: "Running", color: "state.ok", bg: "bg.raised" },
   idle: { label: "Idle", color: "state.idle", bg: "bg.raised" },

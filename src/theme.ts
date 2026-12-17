@@ -41,6 +41,9 @@ export const theme = extendTheme({
       "state.idle": "#a3aeb9",
       "state.ok": "#3fb950", // running: Live indicator, status lamps, history timeline
       "accent": "#58a6ff", // selection and focus
+      "accent.tint": "rgba(88, 166, 255, 0.05)", // selected area fill
+      "overlay.faint": "rgba(255, 255, 255, 0.018)", // hover wash on large areas
+      "overlay.hatch": "rgba(255, 255, 255, 0.06)", // "no data" hatching
     },
   },
   styles: {

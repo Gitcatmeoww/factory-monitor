@@ -2,7 +2,7 @@ import { Box, Grid, Heading, Stack, Text } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { DataState } from "../components/DataState";
 import { AlertsPerHour } from "../components/history/AlertsPerHour";
-import { hhmm } from "../components/history/format";
+import { formatUtcClock } from "../lib/time";
 import { KpiTiles } from "../components/history/KpiTiles";
 import { StateTimeline } from "../components/history/StateTimeline";
 import { PANEL_TITLE } from "../components/SectionLabel";
@@ -45,7 +45,7 @@ export function ShiftHistory() {
             <Box>
               <Heading {...PANEL_TITLE}>Shift history</Heading>
               <Text mt={1} fontSize="13px" color="fg.secondary">
-                Derived from machine events {hhmm(h.window.from)}–{hhmm(h.window.to)} UTC · no OEE: the API has no planned time,
+                Derived from machine events {formatUtcClock(h.window.from)}–{formatUtcClock(h.window.to)} UTC · no OEE: the API has no planned time,
                 cycle time or scrap counts
               </Text>
             </Box>

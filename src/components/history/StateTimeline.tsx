@@ -3,9 +3,10 @@ import { Fragment } from "react";
 import type { HistoryState, MachineTimeline, StateSegment } from "../../lib/history.types";
 import { zoneCode } from "../../lib/layout";
 import { PanelSection, SectionLabel } from "../SectionLabel";
-import { hhmm, STATE_LABEL } from "./format";
+import { formatUtcClock, formatUtcHour } from "../../lib/time";
+import { STATE_LABEL } from "./format";
 
-const HATCH = "repeating-linear-gradient(135deg, transparent 0 4px, rgba(255,255,255,0.06) 4px 8px)";
+const HATCH = "repeating-linear-gradient(135deg, transparent 0 4px, var(--chakra-colors-overlay-hatch) 4px 8px)";
 
 const STATE_STYLE: Record<HistoryState, { bg: string; bgImage?: string }> = {
   running: { bg: "state.ok" },
@@ -20,12 +21,12 @@ const HOUR = 3_600_000;
 const NAME_COL = "170px";
 
 export function segmentTitle(s: StateSegment): string {
-  const base = `${STATE_LABEL[s.state]} ${hhmm(s.from)}–${hhmm(s.to)} UTC`;
+  const base = `${STATE_LABEL[s.state]} ${formatUtcClock(s.from)}–${formatUtcClock(s.to)} UTC`;
   return s.reason ? `${base} · ${s.reason}` : base;
 }
 
 function rowLabel(t: MachineTimeline): string {
-  const parts = t.segments.map((s) => `${STATE_LABEL[s.state].toLowerCase()} ${hhmm(s.from)}–${hhmm(s.to)}`);
+  const parts = t.segments.map((s) => `${STATE_LABEL[s.state].toLowerCase()} ${formatUtcClock(s.from)}–${formatUtcClock(s.to)}`);
   return `${t.machineName}: ${parts.join(", ")}`;
 }
 
@@ -115,7 +116,7 @@ export function StateTimeline({
             <Box position="relative" flex="1" h="16px">
               {ticks.map((t) => (
                 <Text key={t} position="absolute" left={pct(t)} transform="translateX(-50%)" fontFamily="mono" fontSize="11px" color="fg.muted" whiteSpace="nowrap">
-                  {hhmm(t).slice(0, 2)}:00
+                  {formatUtcHour(t)}
                 </Text>
               ))}
             </Box>

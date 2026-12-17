@@ -48,14 +48,6 @@ export interface FactoryEvent {
   timestamp: string;
 }
 
-export interface FactoryStatus {
-  connected: boolean;
-  totalMachines: number;
-  zoneCount: number;
-  uptimeHours: number;
-  lastUpdated: string;
-}
-
 export interface WebSocketMessage {
   type: "telemetry" | "alert" | "event";
   payload: unknown;

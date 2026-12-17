@@ -2,7 +2,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import type { HourBucket } from "../../lib/history.types";
 import type { Severity } from "../../lib/model";
 import { PanelSection, SectionLabel } from "../SectionLabel";
-import { hhmm } from "./format";
+import { formatUtcHour } from "../../lib/time";
 
 // Stacked bottom-up: the most serious alerts sit on the baseline where they're easiest to compare.
 const STACK: { key: Severity; label: string; color: string }[] = [
@@ -25,7 +25,7 @@ export function niceMax(n: number): number {
 
 function hourLabel(b: HourBucket): string {
   const parts = STACK.filter((s) => b.counts[s.key] > 0).map((s) => `${b.counts[s.key]} ${s.key}`);
-  return `${hhmm(b.hourStart).slice(0, 2)}:00 ${total(b)}${parts.length ? ` (${parts.join(", ")})` : ""}`;
+  return `${formatUtcHour(b.hourStart)} ${total(b)}${parts.length ? ` (${parts.join(", ")})` : ""}`;
 }
 
 export function AlertsPerHour({ buckets }: { buckets: HourBucket[] }) {
@@ -79,7 +79,7 @@ export function AlertsPerHour({ buckets }: { buckets: HourBucket[] }) {
               <Flex gap="4px" px="2px" mt={1} aria-hidden="true">
                 {buckets.map((b) => (
                   <Text key={b.hourStart} flex="1" minW={0} textAlign="center" fontFamily="mono" fontSize="11px" color="fg.muted" overflow="hidden">
-                    {hhmm(b.hourStart).slice(0, 2)}:00
+                    {formatUtcHour(b.hourStart)}
                   </Text>
                 ))}
               </Flex>

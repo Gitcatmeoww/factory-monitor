@@ -214,7 +214,7 @@ export function FloorLayout({
 
 const SVG_CSS = `
 .fm-hit { cursor: pointer; outline: none; }
-.fm-bay:hover { fill: rgba(255,255,255,0.018); }
+.fm-bay:hover { fill: var(--chakra-colors-overlay-faint); }
 .fm-bay:focus-visible { stroke: ${cv("accent")}; stroke-width: 2; }
 .fm-focus { opacity: 0; }
 .fm-machine:hover .fm-hover { opacity: 1; }
@@ -452,7 +452,7 @@ function Bay({
         onClick={onToggle}
         onKeyDown={onActivate(onToggle)}
         style={{
-          fill: selected ? "rgba(88,166,255,0.05)" : "transparent",
+          fill: selected ? cv("accent.tint") : "transparent",
           stroke: selected ? cv("accent") : "none",
           strokeWidth: selected ? 2 : 0,
         }}
