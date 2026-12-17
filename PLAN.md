@@ -105,15 +105,15 @@ planned maintenance, readings, recent events, raw data.
 
 | Need | Solution | Status |
 | --- | --- | --- |
-| N1 State within seconds | One status line with totals; live floor layout with each zone's health as symbol + word + colour | Next |
+| N1 State within seconds | One status line with totals; live floor layout with each zone's health as symbol + word + colour | Built |
 | N2 Trust the numbers | Counts and health computed from machines and alerts, not the zone config; mismatches shown (Painting: config 4, 3 reporting) | Built |
-| N3 Find critical problems fast | Faulty machines on top in 3 bands: Needs someone now (all shown), Warnings (first 5, then Show more), Being handled (collapsed); zone chips with counts; new problems held behind a chip | Next |
-| N4 Track what is handled | Being handled band: acknowledged machines that are still faulty stay visible until fixed | Next |
+| N3 Find critical problems fast | Faulty machines on top in 3 bands: Needs someone now (all shown), Warnings (first 5, then Show more), Being handled (collapsed); zone chips with counts; new problems held behind a chip | Built |
+| N4 Track what is handled | Being handled band: acknowledged machines that are still faulty stay visible until fixed | Built |
 | N5 No unexplained blank screen | Loading, error and empty states say what happened and what to do; data kept on screen if a refresh fails | Built |
 | N6 Trust each alert | Every alert normalized on arrival; name and zone taken from the machine list; bad data tagged "Data issue" | Built |
 | N7 Know it is current | Status line: Connecting, Live, Waiting or Offline, plus "updated N s ago"; offline dims the screen | Built |
 | N8 Live and loaded agree | REST and live alerts share one normalizer and one store; merged by id, no duplicates; list capped for long sessions | Built |
-| N9 See clusters | Live floor layout in line order (Assembly → Welding → Painting → Packaging) with flow arrows; a stopped station stands out; clicking a zone filters the list | Next |
+| N9 See clusters | Live floor layout in line order (Assembly → Welding → Painting → Packaging) with flow arrows; a stopped station stands out; clicking a zone filters the list | Built |
 | N10 No outside knowledge | Side panel: readings against normal ranges, out-of-range ones in words; "what to check" steps and a safety line per alert type | Built |
 | N11 Raw data | Raw alert payload and any corrections, on each problem in the side panel | Built |
 
@@ -153,11 +153,11 @@ planned maintenance, readings, recent events, raw data.
 ### Build order
 
 1. Done: first version of all 4 tickets, grouping by machine, held updates, guidance, raw data, polish
-2. Next: one main screen; status line with totals; Problems and Floor map tabs removed
-3. Next: faulty-machine list in 3 bands with zone chips (N3, N4)
-4. Next: floor layout in line order from a layout config, linked to the list and the side panel (N1, N9)
-5. Next: list and layout side by side on very wide screens
-6. Next: tests, NOTES and README updated
+2. Done: one main screen; status line with totals; Problems and Floor map tabs removed (old links redirect)
+3. Done: faulty-machine list in 3 bands with zone chips (N3, N4)
+4. Done: floor layout in line order from a layout config, linked to the list and the side panel (N1, N9)
+5. Done: list and layout side by side on very wide screens
+6. Next: README updated for the panel
 
 ### Out of scope
 
