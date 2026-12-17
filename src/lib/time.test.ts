@@ -26,6 +26,7 @@ function problemAt(time: number | null): Problem {
     acknowledged: false,
     source: "api",
     issues: time === null ? ["invalid_time"] : [],
+    raw: null,
   };
 }
 

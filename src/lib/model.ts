@@ -28,6 +28,7 @@ export interface Problem {
   acknowledged: boolean;
   source: "api" | "live";
   issues: DataIssue[];
+  raw: unknown; // the payload exactly as received, for the raw data view (experienced operators)
 }
 
 /** Lookups built from the machines and zones the API returns. */

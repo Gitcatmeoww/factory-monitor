@@ -89,6 +89,7 @@ export function normalizeAlert(
     acknowledged: r.acknowledged === true,
     source,
     issues,
+    raw,
   };
 }
 

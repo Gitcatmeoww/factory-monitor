@@ -50,6 +50,7 @@ function problem(overrides: Partial<Problem> = {}): Problem {
     acknowledged: false,
     source: "api",
     issues: [],
+    raw: null,
     ...overrides,
   };
 }
@@ -83,6 +84,7 @@ describe("normalizeAlert", () => {
       acknowledged: false,
       source: "api",
       issues: [],
+      raw: goodRaw,
     });
   });
 

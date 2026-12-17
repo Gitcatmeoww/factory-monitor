@@ -44,6 +44,7 @@ function problem(zoneId: string, severity: Problem["severity"], acknowledged = f
     acknowledged,
     source: "api",
     issues: [],
+    raw: null,
   };
 }
 
