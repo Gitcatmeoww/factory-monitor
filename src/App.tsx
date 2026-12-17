@@ -1,3 +1,4 @@
+import type React from "react";
 import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
@@ -6,7 +7,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Alerts } from "./pages/Alerts";
 import { Topology } from "./pages/Topology";
 import { StatusBar } from "./components/StatusBar";
-import { FactoryDataProvider } from "./state/FactoryData";
+import { FactoryDataProvider, useFactoryData } from "./state/FactoryData";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,6 +39,16 @@ function NavBar() {
   );
 }
 
+/** While offline, the last data stays readable but visibly dimmed, so nobody mistakes it for live. */
+function Main({ children }: { children: React.ReactNode }) {
+  const { online } = useFactoryData();
+  return (
+    <Box as="main" opacity={online ? 1 : 0.55} filter={online ? undefined : "grayscale(0.6)"} transition="opacity 0.3s">
+      {children}
+    </Box>
+  );
+}
+
 function App() {
   return (
     <ChakraProvider>
@@ -47,13 +58,13 @@ function App() {
           <Box minH="100vh" bg="gray.50">
             <NavBar />
             <StatusBar />
-            <Box as="main">
+            <Main>
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/topology" element={<Topology />} />
               </Routes>
-            </Box>
+            </Main>
           </Box>
           </FactoryDataProvider>
         </BrowserRouter>
