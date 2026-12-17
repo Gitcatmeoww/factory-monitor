@@ -2,7 +2,11 @@
 
 Primary goal: help operators find the faulty machine fast and get it running again.
 
-Secondary goal(s): open question.
+Secondary goals:
+
+- Give supervisors and the plant manager a shared, trustworthy picture of floor health (N1, N2, N9).
+- Help new operators learn on the job: guidance and normal ranges make them self-sufficient over time (N10).
+- Keep the screen calm enough to watch for a whole shift (N3, N7).
 
 This file mirrors the living plan doc and is updated as the plan changes. Decisions made along the
 way, with times, are logged in `NOTES.md`.
@@ -23,17 +27,36 @@ stops, work piles up in front of it.
 
 ### Needs and pain points
 
+Grouped by what the user is trying to do. IDs are referenced in the solution.
+
+#### A. Understand the floor at a glance
+
 | ID | Need | Pain point (quoted) | Who | Source |
 | --- | --- | --- | --- | --- |
 | N1 | Know the floor's state within seconds | "I have to click around to figure out whether the floor is connected and where I should look first" | Supervisor | Factory overview |
 | N2 | Trust the numbers | "A few of the numbers and labels on our screens don't match what we see on the floor" | Supervisor | Factory overview |
+| N9 | See where trouble clusters | "See the floor as a map of zones and the machines inside them" | Plant manager | Topology |
+
+#### B. Find and handle problems
+
+| ID | Need | Pain point (quoted) | Who | Source |
+| --- | --- | --- | --- | --- |
 | N3 | Find critical problems fast, on a calm day or a bad one | "We had 50+ alerts and couldn't find the critical ones" | Operators | Active problems |
 | N4 | Track what is already being handled | "Acknowledge problems they're working on" | Operators | Active problems |
 | N5 | Never face a blank or broken screen without an explanation | "We were left looking at a blank page" | Operators | Active problems |
 | N6 | Trust each alert's details | "Missing information, odd dates, or a machine in the wrong area" | Operators | Active problems |
+
+#### C. Trust that the screen is live
+
+| ID | Need | Pain point (quoted) | Who | Source |
+| --- | --- | --- | --- | --- |
 | N7 | Know the screen is current | "The screen feels frozen. I don't know if I'm looking at current data" | Operators, plant manager | Real-time |
 | N8 | Live and loaded data agree | "Live alerts don't always look like the ones already on the screen" | Operators | Real-time |
-| N9 | See where trouble clusters | "See the floor as a map of zones and the machines inside them" | Plant manager | Topology |
+
+#### D. Diagnose and fix
+
+| ID | Need | Pain point (quoted) | Who | Source |
+| --- | --- | --- | --- | --- |
 | N10 | Diagnose without outside knowledge | PM in scoping: relying on experience designs only for the experienced | New operators | Scoping |
 | N11 | See the raw data behind a summary | PM in scoping: experienced people want to dig into the raw data | Experienced operators | Scoping |
 
