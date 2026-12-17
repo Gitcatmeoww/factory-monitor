@@ -3,6 +3,7 @@ import { connectionState, useFactoryData, useNow } from "../state/FactoryData";
 import { formatAgo, formatClock } from "../lib/time";
 
 const LABEL = {
+  connecting: { symbol: "◌", text: "Connecting to the live feed…", color: "gray.700", bg: "gray.50" },
   live: { symbol: "●", text: "Live", color: "green.600", bg: "green.50" },
   stale: { symbol: "◐", text: "Waiting for updates", color: "orange.700", bg: "orange.50" },
   offline: { symbol: "○", text: "Offline", color: "red.700", bg: "red.50" },

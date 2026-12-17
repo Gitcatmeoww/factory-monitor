@@ -1,0 +1,64 @@
+import { Box, Button, ListItem, Text, UnorderedList } from "@chakra-ui/react";
+import { useId, useState } from "react";
+import type { Problem } from "../lib/model";
+import { DATA_ISSUE_TEXT } from "./ProblemList";
+
+const SOURCE_LABEL: Record<Problem["source"], string> = { api: "API", live: "Live" };
+
+/** Pretty JSON, or a readable string when the payload can't be serialized (cycles, BigInt). */
+export function formatRaw(raw: unknown): string {
+  try {
+    return JSON.stringify(raw, null, 2) ?? String(raw);
+  } catch {
+    return String(raw);
+  }
+}
+
+/** The alert exactly as received plus any corrections made, one click away (N11). */
+export function RawData({ problem }: { problem: Problem }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <Box>
+      <Button
+        size="sm"
+        variant="outline"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        Raw data
+      </Button>
+      {open && (
+        <Box id={panelId} mt={2}>
+          {problem.issues.length > 0 && (
+            <Box mb={2}>
+              <Text fontWeight="semibold">Corrections made</Text>
+              <UnorderedList>
+                {problem.issues.map((issue) => (
+                  <ListItem key={issue}>{DATA_ISSUE_TEXT[issue]}</ListItem>
+                ))}
+              </UnorderedList>
+            </Box>
+          )}
+          <Text fontSize="sm" color="gray.600">
+            Source: {SOURCE_LABEL[problem.source]} · Received timestamp: {problem.timestamp}
+          </Text>
+          <Box
+            as="pre"
+            mt={1}
+            p={2}
+            bg="gray.50"
+            borderRadius="md"
+            fontFamily="mono"
+            fontSize="sm"
+            overflowX="auto"
+            whiteSpace="pre"
+          >
+            {formatRaw(problem.raw)}
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}

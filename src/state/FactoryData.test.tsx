@@ -244,8 +244,8 @@ describe("connectionState", () => {
   it("is offline when not online, regardless of messages", () => {
     expect(connectionState({ online: false, lastMessageAt: now }, now)).toBe("offline");
   });
-  it("is stale with no message yet", () => {
-    expect(connectionState({ online: true, lastMessageAt: null }, now)).toBe("stale");
+  it("is connecting until the first message arrives", () => {
+    expect(connectionState({ online: true, lastMessageAt: null }, now)).toBe("connecting");
   });
   it("is stale when the last message is older than the threshold", () => {
     expect(connectionState({ online: true, lastMessageAt: now - STALE_AFTER_MS - 1 }, now)).toBe("stale");

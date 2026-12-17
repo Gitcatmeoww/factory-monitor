@@ -1,15 +1,19 @@
 import { Box, Button, Container, Flex, Heading, SimpleGrid, Stat, StatHelpText, StatLabel, StatNumber, Text } from "@chakra-ui/react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { DataState } from "../components/DataState";
-import { MachineDetail } from "../components/MachineDetail";
-import { ProblemList } from "../components/ProblemList";
+import { GroupDetail } from "../components/GroupDetail";
+import { MachineProblemList } from "../components/MachineProblemList";
+import { NewProblemsChip } from "../components/NewProblemsChip";
+import { useHoldNew } from "../hooks/useHoldNew";
+import { groupByMachine } from "../lib/groups";
 import { ZoneCard } from "../components/ZoneCard";
 import { countBySeverity } from "../lib/alerts";
 import type { ZoneSummary } from "../lib/model";
 import { formatProblemTime } from "../lib/time";
-import { useFactoryData, useNow } from "../state/FactoryData";
+import { isReady, useFactoryData, useNow } from "../state/FactoryData";
+import { useMemo } from "react";
 
-const TOP_PROBLEMS = 5;
+const TOP_MACHINES = 5;
 
 /**
  * Start-of-shift screen, read top to bottom: how is the floor, which zone first, what exactly.
@@ -22,27 +26,22 @@ export function Dashboard() {
 
   const machines = data.machines.data ?? [];
   const running = machines.filter((m) => m.status === "running").length;
-  const open = data.problems.filter((p) => !p.acknowledged);
   const openCounts = countBySeverity(data.problems, { openOnly: true });
-  const loading = data.zones.isLoading || data.machines.isLoading || data.alerts.isLoading;
-  const error = data.zones.error ?? data.machines.error ?? data.alerts.error;
-  const retry = () => {
-    void data.zones.refetch();
-    void data.machines.refetch();
-    void data.alerts.refetch();
-  };
+  const ready = isReady(data);
+  const { shown, fresh, reveal, recent } = useHoldNew(data.problems, ready);
+  const { active } = useMemo(() => groupByMachine(shown), [shown]);
 
   return (
     <Container maxW="container.xl" py={6}>
       <DataState<ZoneSummary[]>
         what="the factory floor"
-        isLoading={loading}
-        error={error}
-        data={loading || error ? undefined : data.zoneSummaries}
+        isLoading={!ready && (data.zones.isLoading || data.machines.isLoading || data.alerts.isLoading)}
+        error={ready ? null : (data.zones.error ?? data.machines.error ?? data.alerts.error)}
+        data={ready ? data.zoneSummaries : undefined}
         isEmpty={(z) => z.length === 0}
         emptyMessage="No zones are configured."
         emptyHint="Ask a supervisor to check the factory setup."
-        onRetry={retry}
+        onRetry={data.refetchAll}
       >
         {(zones) => (
           <>
@@ -62,29 +61,33 @@ export function Dashboard() {
               ))}
             </SimpleGrid>
 
-            <Flex justify="space-between" align="baseline" mb={3}>
-              <Heading size="md">Needs attention now</Heading>
-              <Button as={RouterLink} to="/alerts" size="sm" variant="link">
-                All problems ({data.problems.length}) →
+            <Flex justify="space-between" align="center" mb={3} wrap="wrap" gap={2}>
+              <Heading size="md">Machines needing attention</Heading>
+              <NewProblemsChip fresh={fresh} onShow={reveal} />
+              <Button as={RouterLink} to="/alerts" size="sm" variant="link" ml="auto">
+                All problems ({active.length} machines) →
               </Button>
             </Flex>
-            {open.length === 0 ? (
+            {active.length === 0 ? (
               <Box borderWidth="1px" borderRadius="md" bg="white" p={4}>
-                <Text>✔ Nothing needs attention. New problems appear here automatically.</Text>
+                <Text fontSize="lg">✔ Nothing needs attention. New problems appear here automatically.</Text>
               </Box>
             ) : (
               <>
-                <ProblemList
-                  problems={open.slice(0, TOP_PROBLEMS)}
+                <MachineProblemList
+                  groups={active}
+                  handled={[]}
+                  limit={TOP_MACHINES}
                   now={now}
                   formatTime={formatProblemTime}
                   onAcknowledge={data.acknowledge}
                   pendingIds={data.pendingIds}
-                  renderDetail={(p) => <MachineDetail problem={p} now={now} />}
+                  highlightIds={recent}
+                  renderDetail={(g) => <GroupDetail group={g} now={now} />}
                 />
-                {open.length > TOP_PROBLEMS && (
-                  <Text mt={2} fontSize="sm" color="gray.700">
-                    + {open.length - TOP_PROBLEMS} more on the Problems page.
+                {active.length > TOP_MACHINES && (
+                  <Text mt={2} color="gray.700">
+                    + {active.length - TOP_MACHINES} more machines on the Problems page.
                   </Text>
                 )}
               </>

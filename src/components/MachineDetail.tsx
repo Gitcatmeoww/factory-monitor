@@ -1,5 +1,5 @@
 import { Box, Heading, List, ListItem, SimpleGrid, Text } from "@chakra-ui/react";
-import type { Problem } from "../lib/model";
+import type { ReactNode } from "react";
 import { outOfRange, readingsFor } from "../lib/telemetry";
 import { formatAgo, formatClock } from "../lib/time";
 import { useEvents } from "../hooks/useEvents";
@@ -9,13 +9,13 @@ import { ReadingsTable } from "./ReadingsTable";
 const STATUS_TEXT = { running: "Running", idle: "Idle", error: "Stopped (error)", maintenance: "In maintenance" } as const;
 
 /** The "why" behind a problem: live readings against normal ranges, and what happened recently. */
-export function MachineDetail({ problem, now }: { problem: Problem; now: number }) {
+export function MachineDetail({ machineId, now, children }: { machineId: string; now: number; children?: ReactNode }) {
   const { lookup } = useFactoryData();
   const events = useEvents();
-  const machine = lookup?.machines.get(problem.machineId);
+  const machine = lookup?.machines.get(machineId);
 
   if (!machine) {
-    return <Text color="gray.700">No machine data for “{problem.machineId}”. Check the machine on the floor.</Text>;
+    return <Text color="gray.700">No machine data for “{machineId}”. Check the machine on the floor.</Text>;
   }
 
   const readings = readingsFor(machine.type, machine.telemetry, machine.status);
@@ -39,6 +39,7 @@ export function MachineDetail({ problem, now }: { problem: Problem; now: number 
         </Text>
         <ReadingsTable readings={readings} />
       </Box>
+      {children && <Box gridColumn={{ md: "1 / -1" }}>{children}</Box>}
       <Box>
         <Heading size="sm" mb={2}>
           Recent events

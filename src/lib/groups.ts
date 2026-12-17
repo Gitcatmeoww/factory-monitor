@@ -1,7 +1,7 @@
 // Group problems by machine (N3): 50+ alerts come from at most 14 machines, and operators fix
 // machines, not alerts. One row per machine, ranked by its worst open problem.
 
-import { countBySeverity, sortProblems } from "./alerts";
+import { countBySeverity, SEVERITY_RANK, sortProblems } from "./alerts";
 import type { Problem, Severity } from "./model";
 
 export interface MachineGroup {
@@ -16,7 +16,6 @@ export interface MachineGroup {
   latestTime: number | null; // newest valid time among open (or all)
 }
 
-const SEVERITY_RANK: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
 
 function worstOf(problems: Problem[]): Severity {
   let worst: Severity = "info";

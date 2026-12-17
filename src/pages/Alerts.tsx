@@ -1,20 +1,24 @@
-import { Button, ButtonGroup, Container, Flex, Heading, HStack, Select, Switch, Text, FormControl, FormLabel } from "@chakra-ui/react";
+import { Button, ButtonGroup, Container, Flex, Heading, Select, Text } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DataState } from "../components/DataState";
-import { MachineDetail } from "../components/MachineDetail";
-import { ProblemList } from "../components/ProblemList";
+import { GroupDetail } from "../components/GroupDetail";
+import { MachineProblemList } from "../components/MachineProblemList";
+import { NewProblemsChip } from "../components/NewProblemsChip";
+import { useHoldNew } from "../hooks/useHoldNew";
 import { countBySeverity } from "../lib/alerts";
-import type { Problem, Severity } from "../lib/model";
+import { groupByMachine } from "../lib/groups";
+import type { Severity } from "../lib/model";
 import { formatProblemTime } from "../lib/time";
-import { useFactoryData, useNow } from "../state/FactoryData";
+import { isReady, useFactoryData, useNow } from "../state/FactoryData";
 
 const SEVERITIES: Severity[] = ["critical", "warning", "info"];
 const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", warning: "Warning", info: "Info" };
 
 /**
- * Every problem on the floor, worst first. Filters live in the URL (?severity=&zone=&handled=1)
- * so a zone card can link straight here and a supervisor can share the view.
+ * Every problem on the floor, one row per machine, worst first (N3). Filters live in the URL
+ * (?severity=&zone=) so a zone card can link straight here. New problems are held behind a chip
+ * so the list doesn't move while someone reads it.
  */
 export function Alerts() {
   const data = useFactoryData();
@@ -22,7 +26,7 @@ export function Alerts() {
   const [params, setParams] = useSearchParams();
   const severity = params.get("severity") as Severity | null;
   const zone = params.get("zone");
-  const showHandled = params.get("handled") !== "0";
+  const ready = isReady(data);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -31,31 +35,31 @@ export function Alerts() {
     setParams(next, { replace: true });
   };
 
-  const inZone = useMemo(
-    () => data.problems.filter((p) => !zone || p.zoneId === zone),
-    [data.problems, zone],
+  const inZone = useMemo(() => data.problems.filter((p) => !zone || p.zoneId === zone), [data.problems, zone]);
+  const filtered = useMemo(
+    () => inZone.filter((p) => !severity || p.severity === severity),
+    [inZone, severity],
   );
-  const openCounts = countBySeverity(inZone, { openOnly: true });
-  const visible = inZone.filter((p) => (!severity || p.severity === severity) && (showHandled || !p.acknowledged));
-  const openTotal = inZone.filter((p) => !p.acknowledged).length;
-  const handledTotal = inZone.length - openTotal;
+  const { shown, fresh, reveal, recent } = useHoldNew(filtered, ready);
+  const { active, handled } = useMemo(() => groupByMachine(shown), [shown]);
 
-  const loading = data.alerts.isLoading || data.machines.isLoading || data.zones.isLoading;
-  const error = data.alerts.error ?? data.machines.error ?? data.zones.error;
+  const openCounts = countBySeverity(inZone, { openOnly: true });
+  const openTotal = inZone.filter((p) => !p.acknowledged).length;
+  const zoneName = zone ? (data.zones.data?.find((z) => z.id === zone)?.name ?? zone) : null;
 
   return (
     <Container maxW="container.xl" py={6}>
       <Flex justify="space-between" align="baseline" wrap="wrap" gap={2} mb={4}>
-        <Heading size="lg">Problems</Heading>
-        <Text color="gray.700">
-          {openTotal} need attention · {handledTotal} acknowledged
+        <Heading size="lg">Problems{zoneName ? ` in ${zoneName}` : ""}</Heading>
+        <Text color="gray.700" fontSize="lg">
+          {openTotal} need attention on {active.length} machine{active.length === 1 ? "" : "s"}
         </Text>
       </Flex>
 
       <Flex gap={4} wrap="wrap" align="center" mb={4}>
         <ButtonGroup size="sm" isAttached variant="outline" aria-label="Filter by severity">
           <Button isActive={!severity} onClick={() => setParam("severity", null)}>
-            All open ({openTotal})
+            All ({openTotal})
           </Button>
           {SEVERITIES.map((s) => (
             <Button key={s} isActive={severity === s} onClick={() => setParam("severity", s)}>
@@ -77,53 +81,47 @@ export function Alerts() {
             </option>
           ))}
         </Select>
-        <FormControl display="flex" alignItems="center" w="auto">
-          <FormLabel htmlFor="show-handled" mb={0} fontSize="sm">
-            Show acknowledged
-          </FormLabel>
-          <Switch id="show-handled" isChecked={showHandled} onChange={(e) => setParam("handled", e.target.checked ? null : "0")} />
-        </FormControl>
         {(severity || zone) && (
           <Button size="sm" variant="link" onClick={() => setParams({}, { replace: true })}>
             Clear filters
           </Button>
         )}
+        <NewProblemsChip fresh={fresh} onShow={reveal} />
       </Flex>
 
-      <DataState<Problem[]>
+      <DataState
         what="problems"
-        isLoading={loading}
-        error={error}
-        data={loading || error ? undefined : visible}
-        isEmpty={(d) => d.length === 0}
-        emptyMessage={
-          inZone.length === 0 ? "No problems on the floor right now." : "No problems match these filters."
-        }
-        emptyHint={
-          inZone.length === 0
-            ? "New problems appear here automatically."
-            : "Clear the filters to see everything."
-        }
-        onRetry={() => {
-          void data.alerts.refetch();
-          void data.machines.refetch();
-          void data.zones.refetch();
-        }}
+        isLoading={!ready && (data.alerts.isLoading || data.machines.isLoading || data.zones.isLoading)}
+        error={ready ? null : (data.alerts.error ?? data.machines.error ?? data.zones.error)}
+        data={ready ? { active, handled } : undefined}
+        isEmpty={(d) => d.active.length === 0 && d.handled.length === 0}
+        emptyMessage={inZone.length === 0 ? "No problems on the floor right now." : "No problems match these filters."}
+        emptyHint={inZone.length === 0 ? "New problems appear here automatically." : "Clear the filters to see everything."}
+        onRetry={() => data.refetchAll()}
       >
-        {(list) => (
-          <ProblemList
-            problems={list}
-            now={now}
-            formatTime={formatProblemTime}
-            onAcknowledge={data.acknowledge}
-            pendingIds={data.pendingIds}
-            renderDetail={(p) => <MachineDetail problem={p} now={now} />}
-          />
+        {(d) => (
+          <>
+            {d.active.length === 0 && (
+              <Text mb={3} color="gray.700">
+                ✔ Everything here is acknowledged.
+              </Text>
+            )}
+            <MachineProblemList
+              groups={d.active}
+              handled={d.handled}
+              now={now}
+              formatTime={formatProblemTime}
+              onAcknowledge={data.acknowledge}
+              pendingIds={data.pendingIds}
+              highlightIds={recent}
+              renderDetail={(g) => <GroupDetail group={g} now={now} />}
+            />
+          </>
         )}
       </DataState>
-      <HStack mt={3} fontSize="sm" color="gray.600">
-        <Text>Sorted: needs attention first, then most severe, then newest.</Text>
-      </HStack>
+      <Text mt={3} fontSize="sm" color="gray.600">
+        One row per machine. Sorted: most severe first, then most open problems, then newest.
+      </Text>
     </Container>
   );
 }

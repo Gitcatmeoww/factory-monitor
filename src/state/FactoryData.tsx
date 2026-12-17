@@ -22,7 +22,7 @@ import type { Alert, Machine, MachineTelemetry, WebSocketMessage, Zone } from ".
 const LIVE_CAP = 200;
 export const STALE_AFTER_MS = 10_000; // telemetry arrives every ~3 s
 
-export type ConnectionState = "live" | "stale" | "offline";
+export type ConnectionState = "connecting" | "live" | "stale" | "offline";
 
 export interface FactoryData {
   zones: UseQueryResult<Zone[]>;
@@ -36,6 +36,7 @@ export interface FactoryData {
   lastSyncAt: number | null; // latest REST or live update
   pendingIds: Set<string>;
   acknowledge: (id: string) => void;
+  refetchAll: () => void;
 }
 
 const FactoryDataContext = createContext<FactoryData | null>(null);
@@ -46,10 +47,19 @@ export function useFactoryData(): FactoryData {
   return value;
 }
 
+/**
+ * True once zones, machines and alerts have each loaded at least once. After that, a failed
+ * background refresh keeps the last data on screen (N5); the status bar shows it is behind.
+ */
+export function isReady(data: Pick<FactoryData, "zones" | "machines" | "alerts">): boolean {
+  return data.zones.data !== undefined && data.machines.data !== undefined && data.alerts.data !== undefined;
+}
+
 /** live / stale / offline, given the current time. */
 export function connectionState(data: Pick<FactoryData, "online" | "lastMessageAt">, now: number): ConnectionState {
   if (!data.online) return "offline";
-  if (data.lastMessageAt === null || now - data.lastMessageAt > STALE_AFTER_MS) return "stale";
+  if (data.lastMessageAt === null) return "connecting";
+  if (now - data.lastMessageAt > STALE_AFTER_MS) return "stale";
   return "live";
 }
 
@@ -214,6 +224,11 @@ export function FactoryDataProvider({ children }: { children: ReactNode }) {
     lastSyncAt,
     pendingIds,
     acknowledge,
+    refetchAll: () => {
+      void zones.refetch();
+      void machines.refetch();
+      void alerts.refetch();
+    },
   };
   return <FactoryDataContext.Provider value={value}>{children}</FactoryDataContext.Provider>;
 }

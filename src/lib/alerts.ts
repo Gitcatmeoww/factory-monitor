@@ -5,7 +5,7 @@ import type { Machine, Zone } from "../types";
 import type { DataIssue, Lookup, Problem, Severity } from "./model";
 
 const SEVERITIES: readonly Severity[] = ["critical", "warning", "info"];
-const SEVERITY_RANK: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
+export const SEVERITY_RANK: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
 const EARLIEST_VALID_TIME = Date.UTC(2000, 0, 1);
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
