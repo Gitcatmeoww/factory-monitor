@@ -143,7 +143,7 @@ normal readings, the floor map.
 3. ~~Keep data on screen when a refresh fails; dim it while offline (N5, N7)~~ done
 4. ~~Raw data view (N11)~~ done
 5. ~~"What to check" per alert type (N10)~~ done
-6. Polish: dates older than a day as a date, not "459 days ago"; floor map uses the same machine detail
+6. ~~Polish: dates older than a day as a date; floor map opens the same machine detail~~ done
 
 ### Out of scope
 
