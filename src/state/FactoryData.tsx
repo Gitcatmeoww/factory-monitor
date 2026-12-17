@@ -9,7 +9,7 @@
 
 import { useToast } from "@chakra-ui/react";
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFactoryWebSocket } from "../hooks/useFactoryWebSocket";
 import { useMachines } from "../hooks/useMachines";
 import { useZones } from "../hooks/useZones";
@@ -90,6 +90,7 @@ export function FactoryDataProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(true);
   const [localAck, setLocalAck] = useState<Set<string>>(new Set());
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  const inFlight = useRef(new Set<string>()); // synchronous guard; state alone lags a render
 
   useFactoryWebSocket((message: WebSocketMessage) => {
     if (!online) return;
@@ -129,6 +130,8 @@ export function FactoryDataProvider({ children }: { children: ReactNode }) {
       };
     }
     return () => {
+      delete w.__dropConnection;
+      delete w.__restoreConnection;
       if (originalScenario) w.__setAlertScenario = originalScenario;
     };
   }, [queryClient]);
@@ -157,7 +160,8 @@ export function FactoryDataProvider({ children }: { children: ReactNode }) {
 
   const acknowledge = useCallback(
     (id: string) => {
-      if (pendingIds.has(id)) return; // no double submit
+      if (inFlight.current.has(id)) return; // no double submit
+      inFlight.current.add(id);
       const problem = problems.find((p) => p.id === id);
       setPendingIds((s) => new Set(s).add(id));
       setLocalAck((s) => new Set(s).add(id)); // optimistic
@@ -184,15 +188,16 @@ export function FactoryDataProvider({ children }: { children: ReactNode }) {
             description: `${problem?.machineName ?? "Alert"}: still unacknowledged. Check the connection and try again.`,
           });
         })
-        .finally(() =>
+        .finally(() => {
+          inFlight.current.delete(id);
           setPendingIds((s) => {
             const next = new Set(s);
             next.delete(id);
             return next;
-          }),
-        );
+          });
+        });
     },
-    [pendingIds, problems, queryClient, toast],
+    [problems, queryClient, toast],
   );
 
   const lastSyncAt = Math.max(alerts.dataUpdatedAt || 0, machines.dataUpdatedAt || 0, lastMessageAt ?? 0) || null;
