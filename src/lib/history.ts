@@ -2,8 +2,14 @@
 // counts and alerts-per-hour purely from the event + alert feeds; see history.types.ts.
 //
 // Rules (explicit on purpose, each covered by history.test.ts):
-// - Window: from = earliest valid event time floored to the UTC hour; to = latest of the valid
-//   event times and the machines' lastUpdated (not rounded up). No valid events -> {0, 0}.
+// - Window: to = latest of the valid event times and the machines' lastUpdated (not rounded up);
+//   from = earliest valid event time floored to the UTC hour, but never more than MAX_WINDOW_MS
+//   before `to` (then floor(to - MAX_WINDOW_MS)). No valid events -> {0, 0}. The cap keeps the
+//   hourly charts bounded whatever the timestamps say: live telemetry stamps lastUpdated with
+//   its own clock, and a feed months behind it once made the page draw ~11,000 hours and hang.
+// - Events before window.from are not drawn but still set the state a machine enters it in.
+// - lastEventTime = latest valid event time (null without one), so the page can say when the
+//   events stop well before the window does.
 // - Events with an unparseable timestamp or a machineId not in `machines` are ignored.
 // - State per machine starts "unknown" at window.from. machine_started -> running.
 //   machine_stopped -> classified by message (case-insensitive): "maintenance" -> maintenance,
@@ -29,6 +35,8 @@ import type {
 } from "./history.types";
 
 export const HOUR_MS = 60 * 60 * 1000;
+/** Longest stretch the shift history covers, so the hourly charts stay bounded. */
+export const MAX_WINDOW_MS = 24 * HOUR_MS;
 
 export interface ShiftHistoryInput {
   events: FactoryEvent[];
@@ -91,9 +99,10 @@ function buildSegments(
   for (const { event, time } of events) {
     const next = stateAfter(event);
     if (next === null || next === current.state) continue; // merge repeated equal states
-    current.to = time;
+    const at = Math.max(time, window.from); // a pre-window event only sets the starting state
+    current.to = at;
     if (current.to > current.from) segments.push(current); // drop zero-length
-    current = { state: next, from: time, to: window.to, reason: event.message };
+    current = { state: next, from: at, to: window.to, reason: event.message };
   }
   if (current.to > current.from) segments.push(current);
 
@@ -171,10 +180,8 @@ export function buildShiftHistory(input: ShiftHistoryInput): ShiftHistory {
     const lastUpdated = machines
       .map((m) => Date.parse(m.lastUpdated))
       .filter((t) => !Number.isNaN(t));
-    window = {
-      from: floorToHour(valid[0].time),
-      to: Math.max(valid[valid.length - 1].time, ...lastUpdated),
-    };
+    const to = Math.max(valid[valid.length - 1].time, ...lastUpdated);
+    window = { from: floorToHour(Math.max(valid[0].time, to - MAX_WINDOW_MS)), to };
   }
 
   const eventsByMachine = new Map<string, ValidEvent[]>();
@@ -193,9 +200,19 @@ export function buildShiftHistory(input: ShiftHistoryInput): ShiftHistory {
 
   return {
     window,
+    lastEventTime: hasWindow ? valid[valid.length - 1].time : null,
     timelines,
     availability: computeAvailability(timelines),
     ...countStops(timelines),
     ...bucketAlerts(problems, window, hasWindow),
   };
+}
+
+/**
+ * When the events stop more than an hour before the window ends (the states after that are only
+ * carried forward), the time of the last event; otherwise null.
+ */
+export function eventsStaleSince(history: Pick<ShiftHistory, "window" | "lastEventTime">): number | null {
+  const { lastEventTime, window } = history;
+  return lastEventTime !== null && window.to - lastEventTime > HOUR_MS ? lastEventTime : null;
 }

@@ -115,7 +115,7 @@ export function StateTimeline({
             <Box w={NAME_COL} flexShrink={0} />
             <Box position="relative" flex="1" h="16px">
               {ticks.map((t) => (
-                <Text key={t} position="absolute" left={pct(t)} transform="translateX(-50%)" fontFamily="mono" fontSize="11px" color="fg.muted" whiteSpace="nowrap">
+                <Text key={t} data-testid="hour-tick-label" position="absolute" left={pct(t)} transform="translateX(-50%)" fontFamily="mono" fontSize="11px" color="fg.muted" whiteSpace="nowrap">
                   {formatUtcHour(t)}
                 </Text>
               ))}

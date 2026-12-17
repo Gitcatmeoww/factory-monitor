@@ -4,7 +4,7 @@ import type { Problem, Severity } from "./model";
 import type { FloorLayoutConfig } from "../config/floorLayout";
 import machinesData from "../mocks/data/machines.json";
 import eventsData from "../mocks/data/events.json";
-import { buildShiftHistory, classifyStop, HOUR_MS } from "./history";
+import { buildShiftHistory, classifyStop, eventsStaleSince, HOUR_MS, MAX_WINDOW_MS } from "./history";
 
 const T = (hhmm: string) => Date.parse(`2025-09-14T${hhmm}:00Z`);
 const iso = (hhmm: string) => `2025-09-14T${hhmm}:00Z`;
@@ -93,6 +93,7 @@ describe("buildShiftHistory: window", () => {
     const h = buildShiftHistory({ events: [], machines: [], problems: [] });
     expect(h).toEqual({
       window: { from: 0, to: 0 },
+      lastEventTime: null,
       timelines: [],
       availability: null,
       stops: 0,
@@ -111,6 +112,99 @@ describe("buildShiftHistory: window", () => {
     expect(h.availability).toBeNull();
     expect(h.alertsPerHour).toEqual([]);
     expect(h.skippedAlerts).toBe(1);
+  });
+});
+
+describe("buildShiftHistory: window cap (live clock far ahead of the event feed)", () => {
+  // Regression: live telemetry stamped lastUpdated with today's date while the events were
+  // months old, so the window spanned ~11,000 hours and the page hung drawing them.
+  const DAY2 = (hhmm: string) => Date.parse(`2025-09-16T${hhmm}:00Z`); // 2 days after T(...)
+  const liveMachine = (id: string, zoneId: string, at: number): Machine => ({
+    ...machine(id, zoneId),
+    lastUpdated: new Date(at).toISOString(),
+  });
+
+  it("covers at most MAX_WINDOW_MS (plus the hour floor), ending at the latest lastUpdated", () => {
+    const h = build([event("m1", "machine_started", "08:15")], [liveMachine("m1", "z1", DAY2("10:30"))]);
+    expect(h.window).toEqual({ from: DAY2("10:00") - MAX_WINDOW_MS, to: DAY2("10:30") });
+    expect(h.window.to - h.window.from).toBeLessThanOrEqual(MAX_WINDOW_MS + HOUR_MS);
+    expect(h.alertsPerHour).toHaveLength(25);
+  });
+
+  it("stays bounded for a timestamp decades ahead", () => {
+    const h = build([event("m1", "machine_started", "08:15")], [liveMachine("m1", "z1", Date.UTC(2099, 0, 1))]);
+    expect(h.alertsPerHour.length).toBeLessThanOrEqual(25);
+  });
+
+  it("does not cap a window shorter than MAX_WINDOW_MS", () => {
+    const h = build([event("m1", "machine_started", "08:15")], [liveMachine("m1", "z1", T("08:15") + 20 * HOUR_MS)]);
+    expect(h.window.from).toBe(T("08:00"));
+  });
+
+  it("lets pre-window events set the starting state without drawing or counting them", () => {
+    const h = build(
+      [
+        event("m1", "machine_started", "08:15", "go"),
+        event("m1", "machine_stopped", "08:30", "Overheat"), // a running -> fault stop, before the window
+      ],
+      [liveMachine("m1", "z1", DAY2("10:30")), liveMachine("m2", "z1", DAY2("10:30"))],
+    );
+    expect(h.timelines[0].segments).toEqual([
+      { state: "fault", from: h.window.from, to: h.window.to, reason: "Overheat" },
+    ]);
+    expect(h.timelines[1].segments).toEqual([{ state: "unknown", from: h.window.from, to: h.window.to }]);
+    expect(h.stops).toBe(0);
+    expect(h.availability).toBe(0);
+  });
+
+  it("draws an in-window change after a pre-window state", () => {
+    const at = DAY2("09:15");
+    const h = build(
+      [
+        event("m1", "machine_started", "08:15"),
+        { ...event("m1", "machine_stopped", "00:00", "Overheat"), timestamp: new Date(at).toISOString() },
+      ],
+      [liveMachine("m1", "z1", DAY2("10:30"))],
+    );
+    expect(h.timelines[0].segments.map((s) => [s.state, s.from])).toEqual([
+      ["running", h.window.from],
+      ["fault", at],
+    ]);
+    expect(h.stops).toBe(1);
+    expect(h.faultStops).toBe(1);
+  });
+
+  it("skips alerts from before the capped window", () => {
+    const h = build(
+      [event("m1", "machine_started", "08:15")],
+      [liveMachine("m1", "z1", DAY2("10:30"))],
+      [problem("critical", T("09:00")), problem("warning", DAY2("10:05"))],
+    );
+    expect(h.totalAlerts).toBe(1);
+    expect(h.skippedAlerts).toBe(1);
+  });
+});
+
+describe("lastEventTime and eventsStaleSince", () => {
+  it("records the latest valid event, ignoring bad ones", () => {
+    const h = build(
+      [event("m1", "machine_started", "08:15"), event("m1", "machine_stopped", "09:40"), { ...event("m1", "machine_started", "00:00"), timestamp: "garbage" }],
+      [machine("m1", "z1", "09:00")],
+    );
+    expect(h.lastEventTime).toBe(T("09:40"));
+  });
+
+  it("returns the last event time only when the window runs more than an hour past it", () => {
+    const at = (to: number) => eventsStaleSince({ window: { from: T("08:00"), to }, lastEventTime: T("09:00") });
+    expect(at(T("09:00"))).toBeNull();
+    expect(at(T("10:00"))).toBeNull(); // exactly an hour: still fresh
+    expect(at(T("10:01"))).toBe(T("09:00"));
+    expect(eventsStaleSince({ window: { from: 0, to: 0 }, lastEventTime: null })).toBeNull();
+  });
+
+  it("is not stale for the mock data (events run to 10:28:30, window to 10:30)", () => {
+    const h = buildShiftHistory({ events: eventsData as FactoryEvent[], machines: machinesData as Machine[], problems: [] });
+    expect(eventsStaleSince(h)).toBeNull();
   });
 });
 

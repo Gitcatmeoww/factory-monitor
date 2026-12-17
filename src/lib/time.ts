@@ -50,6 +50,11 @@ export function formatUtcClock(ms: number): string {
   return new Date(ms).toISOString().slice(11, 16);
 }
 
+/** "YYYY-MM-DD HH:MM" in UTC, when the day matters too. */
+export function formatUtcDateTime(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+}
+
 /** "HH:00" in UTC, for hour axes. */
 export function formatUtcHour(ms: number): string {
   return `${formatUtcClock(ms).slice(0, 2)}:00`;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Problem } from "./model";
-import { formatAgo, formatClock, formatProblemTime, formatUtcClock, formatUtcHour } from "./time";
+import { formatAgo, formatClock, formatProblemTime, formatUtcClock, formatUtcDateTime, formatUtcHour } from "./time";
 
 // Local-time construction so tests pass in any time zone.
 const local = (y: number, mo: number, d: number, h: number, mi: number, s = 0) =>
@@ -89,5 +89,9 @@ describe("UTC clock helpers", () => {
     expect(formatUtcClock(t)).toBe("10:28");
     expect(formatUtcHour(t)).toBe("10:00");
     expect(formatUtcHour(Date.UTC(2025, 8, 14, 0, 5))).toBe("00:00");
+  });
+
+  it("formats the date and time in UTC when the day matters", () => {
+    expect(formatUtcDateTime(t)).toBe("2025-09-14 10:28");
   });
 });

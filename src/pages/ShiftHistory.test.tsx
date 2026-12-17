@@ -13,7 +13,7 @@ import alertsData from "../mocks/data/alerts.json";
 import eventsData from "../mocks/data/events.json";
 import machinesData from "../mocks/data/machines.json";
 import zonesData from "../mocks/data/zones.json";
-import { cleanupApp, renderApp } from "../test/app";
+import { cleanupApp, pushLive, renderApp } from "../test/app";
 import type { FactoryEvent, Machine, Zone } from "../types";
 
 vi.mock("../mocks/websocket", async () => (await import("../test/app")).fakeWebSocketModule());
@@ -88,6 +88,27 @@ describe("Shift history page", () => {
     expect(await screen.findByRole("heading", { name: "Machines needing attention" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/");
     expect(screen.getByRole("link", { name: "Live floor" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("stays usable when live telemetry runs on a clock far ahead of the events", async () => {
+    // Regression: the mock feed stamps telemetry with today's date while the events are from
+    // 2025, which once stretched the window to ~11,000 hours and froze the tab (tabs dead).
+    const user = userEvent.setup();
+    await renderHistory();
+    expect(screen.queryByTestId("events-stale")).not.toBeInTheDocument();
+
+    const m = machines[0];
+    pushLive({
+      type: "telemetry",
+      payload: { machineId: m.id, machineName: m.name, zoneId: m.zoneId, telemetry: m.telemetry, timestamp: "2026-12-17T18:00:00Z" },
+    });
+
+    expect(await screen.findByTestId("events-stale")).toHaveTextContent("No machine events since 2025-09-14 10:28 UTC");
+    expect(screen.getAllByTestId("hour-tick-label").length).toBeLessThanOrEqual(25);
+    expect(screen.getAllByTestId("timeline-row")).toHaveLength(machines.length);
+
+    await user.click(screen.getByRole("link", { name: "Live floor" }));
+    expect(await screen.findByRole("heading", { name: "Machines needing attention" })).toBeInTheDocument();
   });
 
   it("shows an error with a retry when the API is down", async () => {

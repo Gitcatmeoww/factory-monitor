@@ -28,6 +28,8 @@ export interface HourBucket {
 
 export interface ShiftHistory {
   window: { from: number; to: number };
+  /** Latest valid event time (epoch ms), null when there are none. */
+  lastEventTime: number | null;
   timelines: MachineTimeline[]; // in floor line order (zone order, then machine order)
   /** Share of known machine-time spent running, 0–1; null when no known time. */
   availability: number | null;

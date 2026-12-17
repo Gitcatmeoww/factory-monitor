@@ -2,12 +2,12 @@ import { Box, Grid, Heading, Stack, Text } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { DataState } from "../components/DataState";
 import { AlertsPerHour } from "../components/history/AlertsPerHour";
-import { formatUtcClock } from "../lib/time";
+import { formatUtcClock, formatUtcDateTime } from "../lib/time";
 import { KpiTiles } from "../components/history/KpiTiles";
 import { StateTimeline } from "../components/history/StateTimeline";
 import { PANEL_TITLE } from "../components/SectionLabel";
 import { useEvents } from "../hooks/useEvents";
-import { buildShiftHistory } from "../lib/history";
+import { buildShiftHistory, eventsStaleSince } from "../lib/history";
 import { isReady, useFactoryData } from "../state/FactoryData";
 
 /**
@@ -40,7 +40,9 @@ export function ShiftHistory() {
           data.refetchAll();
         }}
       >
-        {(h) => (
+        {(h) => {
+          const staleSince = eventsStaleSince(h);
+          return (
           <Stack spacing={4}>
             <Box>
               <Heading {...PANEL_TITLE}>Shift history</Heading>
@@ -48,6 +50,11 @@ export function ShiftHistory() {
                 Derived from machine events {formatUtcClock(h.window.from)}–{formatUtcClock(h.window.to)} UTC · no OEE: the API has no planned time,
                 cycle time or scrap counts
               </Text>
+              {staleSince !== null && (
+                <Text mt={1} fontSize="13px" color="alarm.warning" data-testid="events-stale">
+                  No machine events since {formatUtcDateTime(staleSince)} UTC: states after that are carried forward, not observed
+                </Text>
+              )}
             </Box>
             <KpiTiles history={h} running={running} total={machines?.length ?? 0} />
             <Grid templateColumns={{ base: "minmax(0, 1fr)", xl: "minmax(0, 2fr) minmax(0, 1fr)" }} gap={4} alignItems="start">
@@ -55,7 +62,8 @@ export function ShiftHistory() {
               <AlertsPerHour buckets={h.alertsPerHour} />
             </Grid>
           </Stack>
-        )}
+          );
+        }}
       </DataState>
     </Box>
   );
