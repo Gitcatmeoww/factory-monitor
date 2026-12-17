@@ -1,226 +1,124 @@
-# Factory Floor Monitoring Dashboard
+# 🏭 Factory Monitor
 
-A React + TypeScript starter project for a factory floor monitoring UI. The app simulates a factory with multiple **zones**, each containing **machines** that report telemetry data and raise **alerts**.
+One screen that answers an operator's first question on a bad shift — **"which machine needs me, and what do I do about it?"** — plus a shift overview for the plant manager.
 
-All backend data is mocked via [MSW](https://mswjs.io/) (Mock Service Worker) — no real server required.
+Built on the provided starter (React 18 · TypeScript strict · Vite · Chakra UI v2 · React Query · MSW). Planning and decisions live in [`PLAN.md`](PLAN.md) and [`NOTES.md`](NOTES.md).
+
+![Live floor](docs/screenshots/live-floor.png)
 
 ---
 
-## Quick Start
-
-This project is a **sample template** to get you started. The pages are intentionally empty, and the layout and visual design are up to you. See `PROBLEM-STATEMENT.md` and the `tickets/` folder for the task.
+## 🚀 Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173
+npm run check    # typecheck + all tests
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser. The mock API is already running — you should see a navigation bar with Dashboard, Alerts, and Topology links.
+**Demo switches** (browser console):
+
+| Call | What it shows |
+| --- | --- |
+| `__setAlertScenario("stress")` | A bad day: ~50 alerts; new ones are held behind an "N new problems" chip |
+| `__setAlertScenario("empty")` / `("default")` | Calm floor / back to normal |
+| `__dropConnection()` / `__restoreConnection()` | Live feed lost: banner, dimmed screen, data kept |
 
 ---
 
-## Tech Stack
+## 🧭 Design thinking
 
-| Tool | Version | Purpose |
-|---|---|---|
-| React | 18 | UI framework |
-| TypeScript | 5 | Type safety |
-| Vite | 6 | Dev server and build |
-| Chakra UI | 2 | Component library ([docs](https://v2.chakra-ui.com/docs/components)) |
-| React Query | 5 | Server state management |
-| React Router | 6 | Client-side routing |
-| MSW | 2 | API mocking |
+**Users** (from the scoping conversation): floor operators (novice to experienced), shift supervisors, the plant manager. A bad day is 50–60 alerts; the ask is fewest clicks and a UI that explains itself.
 
----
+**From needs to decisions** — each need has an ID (N1–N12) traced through [`PLAN.md`](PLAN.md):
 
-## Project Structure
+| User need | Decision | Why |
+| --- | --- | --- |
+| Find the machine that needs me *now* (N3) | Group alerts **by machine**, in 3 bands: *Needs someone now* (all shown) · *Warnings* (first 5) · *Being handled* (collapsed) | 50 alerts collapse to ~14 machines; the worst are never below the fold |
+| Don't lose track of handled work (N4) | Acknowledged ≠ fixed: acknowledged machines stay visible until they recover | Avoids "someone acked it, nobody fixed it" |
+| See where trouble clusters (N9) | Live **floor plan** in line order with the conveyor, equipment shapes and a "queue" marker before a stopped station | Shows downstream impact, not just a list |
+| Trust the screen (N7, N8) | Connection state in the header; offline banner + dimmed data; one store merges REST and live feed | A stale screen that looks live is worse than none |
+| Fix it without outside knowledge (N10, N11) | Side panel: readings as **range gauges**, "what to check" steps + safety line per error code, raw payload | Self-sufficient UI, as asked in scoping |
+| How did the shift go? (N12) | **Shift history** tab: availability, stops, state timeline, alerts per hour | Plant manager needs trends, not just *now* |
 
-```
-src/
-├── types.ts                  # All TypeScript interfaces
-├── App.tsx                   # Root component (providers, router, navbar)
-├── main.tsx                  # Entry point (MSW initialization)
-├── hooks/
-│   ├── useFactoryStatus.ts   # Factory connection status + stats
-│   ├── useZones.ts           # Zone list with health
-│   ├── useAlerts.ts          # Alerts with optional filtering
-│   ├── useAcknowledgeAlert.ts # Mutation to acknowledge an alert
-│   └── useFactoryWebSocket.ts # Real-time event subscription
-├── components/
-│   └── SampleCard.tsx        # Example Chakra UI card (for reference)
-├── pages/
-│   ├── Dashboard.tsx         # Main dashboard page
-│   ├── Alerts.tsx            # Alerts / active problems page
-│   └── Topology.tsx          # Factory topology page
-└── mocks/
-    ├── browser.ts            # MSW browser setup
-    ├── handlers.ts           # REST API mock handlers
-    ├── websocket.ts          # WebSocket emulator
-    └── data/
-        ├── zones.json        # 4 factory zones
-        ├── machines.json     # 14 machines across zones
-        ├── alerts.json       # Active alerts
-        └── events.json       # Event log
-```
+**Visual language — ISA-101 "high-performance HMI".** Grey is normal; colour only means something is wrong (red critical, amber warning). Running machines get just a small green lamp, so 10 healthy machines never drown out 2 faulted ones. Text clears WCAG AA contrast; status is never colour alone (word + symbol too).
+
+**Things deliberately *not* built:** OEE donuts — OEE needs planned time, ideal cycle time and scrap counts the API doesn't have, so the numbers would be invented. Zone colours — hue is reserved for status.
 
 ---
 
-## Data Hooks
+## 🏗️ Architecture
 
-Pre-built hooks that handle all data fetching via React Query. Import from `src/hooks/`.
-
-### `useFactoryStatus()`
-
-Returns overall factory connection info.
-
-```ts
-const { data, isLoading, isError } = useFactoryStatus();
-// data: FactoryStatus | undefined
+```
+MSW (REST + WebSocket mock)
+   │
+   ▼
+src/hooks/*            React Query fetchers + one shared WebSocket subscription
+   │
+   ▼
+src/state/FactoryData  ONE store: merges REST + live alerts, normalizes them,
+   │                   optimistic acknowledge with rollback, connection state
+   ▼
+src/lib/*              PURE functions — all the logic, no React:
+   │                   alerts (normalize/sort/merge) · bands · groups · telemetry ranges
+   │                   layout · history · guidance · time
+   ▼
+src/components/*       Presentational; props in, events out
+src/pages/             Floor (live) · ShiftHistory
 ```
 
-### `useZones()`
-
-Returns the list of factory zones.
-
-```ts
-const { data, isLoading, isError } = useZones();
-// data: Zone[] | undefined
-```
-
-### `useAlerts(filters?)`
-
-Returns active alerts. Accepts optional filters.
-
-```ts
-const { data, isLoading, isError } = useAlerts();
-const { data } = useAlerts({ severity: "critical" });
-const { data } = useAlerts({ zone: "welding" });
-```
-
-### `useAcknowledgeAlert()`
-
-Mutation hook. Marks an alert as acknowledged.
-
-```ts
-const { mutate } = useAcknowledgeAlert();
-mutate("alert-id-here");
-```
-
-### `useFactoryWebSocket(callback)`
-
-Subscribes to real-time events. Manages connection lifecycle.
-
-```ts
-useFactoryWebSocket((message) => {
-  // message.type: "telemetry" | "alert" | "event"
-  // message.payload: varies by type
-});
-```
+Key choices:
+- **Logic in `lib/`, not components.** Banding, normalization, the floor layout and shift history are plain functions over data — easy to test, easy to reuse.
+- **Normalize at the edge.** Every alert passes one `normalizeAlert` on arrival (REST or live). The starter data's planted problems — a `machine_name` field, a 1969 timestamp, wrong zone names, live alerts with zone ids as names — are fixed or flagged *"Data issue"* once, not in each component.
+- **Theme tokens only.** Components use semantic tokens (`alarm.critical`, `fg.muted`, …) from [`src/theme.ts`](src/theme.ts); a palette change is one file.
+- **URL holds view state.** `?zone=` and `?machine=` make any view shareable; old starter routes redirect with their filters.
+- **Assumptions are config, not code.** Floor order and machine positions ([`src/config/floorLayout.ts`](src/config/floorLayout.ts)) and normal operating ranges ([`src/lib/telemetry.ts`](src/lib/telemetry.ts)) are marked as assumptions; unknown zones/machines still render.
 
 ---
 
-## REST API Endpoints
+## 🧪 Testing
 
-All endpoints are mocked and available immediately when the dev server runs.
+`npm run check` runs the TypeScript compiler and the full Vitest suite (Vitest + Testing Library + jsdom).
+
+| Layer | What's covered | Where |
+| --- | --- | --- |
+| Pure logic | Normalization of every planted data issue, banding, sorting, merging, telemetry ranges, gauge scale, floor layout, shift history (incl. a test against the real mock data) | `src/lib/*.test.ts` |
+| State | Store merging, optimistic acknowledge + rollback, connection states, WebSocket subscribe/unsubscribe | `src/state`, `src/hooks` |
+| Components | Rendering, keyboard access, aria labels, empty/error/loading states | `src/components/**/*.test.tsx` |
+| Pages | Real user flows: filter by zone (chip or floor plan), open a machine, acknowledge, deep links | `src/pages/*.test.tsx` |
+
+Tests assert on what the user sees and on accessible names (`getByRole`), not on implementation details.
+
+---
+
+## 🔭 Next steps
+
+- Real operating limits and floor layout from plant engineering (currently assumed).
+- One time zone across the app (live view is local time, history is UTC).
+- Acknowledge for live-feed alerts needs API support (the mock returns 404 for them; the UI rolls back and says so).
+- Escalation: notify a supervisor when a critical machine stays unacknowledged.
+
+**Maintainability follow-ups** (from a code review at the end of the session; quick wins already done):
+- One status map (`lib/status.ts`) for label + colour per machine state, shared by the floor plan, the side panel and the history view; today they are three maps and the wording differs ("Fault" vs "Stopped (error)").
+- Move the floor-plan geometry (`planFloor` and its constants) out of `FloorLayout.tsx` into `lib/layout.ts` so it gets unit tests; split `Bay` and `MachineNode` into their own files.
+- Split `MachineDetail` into a data container and a pure view, like the rest of the components.
+- Text styles in the theme (caption, muted) instead of repeated `fontSize="12px"`.
+
+---
+
+<details>
+<summary>📎 Starter reference: API endpoints</summary>
 
 | Endpoint | Method | Returns |
 |---|---|---|
-| `/api/factory/status` | GET | `FactoryStatus` object |
+| `/api/factory/status` | GET | `FactoryStatus` |
 | `/api/zones` | GET | `Zone[]` |
 | `/api/zones/:zoneId/machines` | GET | `Machine[]` for that zone |
 | `/api/machines/:machineId` | GET | Single `Machine` |
-| `/api/alerts` | GET | `Alert[]` — supports `?severity=` and `?zone=` query params |
+| `/api/alerts` | GET | `Alert[]` (`?severity=`, `?zone=`) |
 | `/api/events` | GET | `FactoryEvent[]` |
 | `/api/alerts/:alertId/acknowledge` | POST | `{ success: true }` |
 
----
+The WebSocket mock pushes telemetry every ~3 s and a new alert ~every 15 s (30% chance). Types are in `src/types.ts`.
 
-## Data Types
-
-All TypeScript interfaces are defined in `src/types.ts`:
-
-```ts
-interface FactoryStatus {
-  connected: boolean;
-  totalMachines: number;
-  zoneCount: number;
-  uptimeHours: number;
-  lastUpdated: string;
-}
-
-interface Zone {
-  id: string;
-  name: string;
-  machineCount: number;
-  health: "healthy" | "degraded" | "faulted";
-}
-
-interface Machine {
-  id: string;
-  name: string;
-  type: "cnc_mill" | "robotic_arm" | "conveyor" | "press" | "welder" | "spray_booth";
-  zoneId: string;
-  status: "running" | "idle" | "error" | "maintenance";
-  telemetry: MachineTelemetry;
-  lastUpdated: string;
-}
-
-interface MachineTelemetry {
-  temperature: number;
-  vibration: number;
-  throughput: number;
-  powerDraw: number;
-}
-
-interface Alert {
-  id: string;
-  machineId: string;
-  machineName: string;
-  zoneId: string;
-  zoneName: string;
-  severity: "critical" | "warning" | "info";
-  message: string;
-  timestamp: string;
-  acknowledged: boolean;
-}
-
-interface FactoryEvent {
-  id: string;
-  machineId: string;
-  machineName: string;
-  type: "machine_started" | "machine_stopped" | "alert_raised" | "alert_cleared" | "maintenance_scheduled";
-  message: string;
-  timestamp: string;
-}
-
-interface WebSocketMessage {
-  type: "telemetry" | "alert" | "event";
-  payload: unknown;
-}
-```
-
----
-
-## Mock Data Summary
-
-| Dataset | Records | Notes |
-|---|---|---|
-| Zones | 4 | Assembly, Welding, Painting, Packaging |
-| Machines | 14 | Spread across all zones |
-| Alerts | 6 | Mix of critical, warning, info; some acknowledged |
-| Events | 20 | Machine starts/stops, alerts raised, maintenance |
-
-### WebSocket Events
-
-The WebSocket emulator pushes:
-- **Telemetry updates** every ~3 seconds (random machine)
-- **New alerts** every ~15 seconds (30% chance each interval)
-
----
-
-## Reference Component
-
-`src/components/SampleCard.tsx` demonstrates common Chakra UI patterns:
-- Card with header, body, badge
-- Loading skeleton state
-- Props interface with TypeScript
+</details>
