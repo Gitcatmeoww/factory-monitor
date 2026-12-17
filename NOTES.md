@@ -21,6 +21,7 @@ Running log of decisions, assumptions, surprises and next steps. The plan is in 
 | 10:24 | Times older than a day show the date only ("2025-09-14 03:28"), not "459 days ago" | Relative time is only useful within a shift; the mock data is from 2025 |
 | 10:35 | Moved to one main screen: faulty machines on top in 3 bands (Needs someone now, Warnings, Being handled), live floor layout below in line order | Primary goal is finding the faulty machine; three views showed the same data three times. Acknowledged is not fixed, so handled-but-still-faulty machines stay visible. The layout follows the sequential line the PM described; positions are an assumed config |
 | 10:42 | Built the one screen; removed the Dashboard, Problems and Floor map pages, the unused starter hooks and the sample card | One place to look; old URLs redirect with their filters. Zone and machine selection live in the URL so a view can be shared. 50 alerts land as 9 / 4 / 1 machines across the 3 bands |
+| 10:50 | Visual redesign: dark control-room theme following ISA-101 high-performance HMI (grey is normal, colour only for abnormal); compact alarm-table rows; one header with live status and headline numbers; the floor drawn as a plan view | Feedback: the UI looked naive and everything competed for attention. Industrial operator screens solve this by keeping normal equipment grey, so the one red machine is the brightest thing on screen. Dark reads well on a shared wall monitor |
 
 ## How to run and check
 

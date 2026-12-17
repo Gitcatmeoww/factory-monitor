@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Grid, Heading, HStack, Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { Box, Button, Flex, Grid, Heading, Wrap, WrapItem } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FLOOR_LAYOUT } from "../config/floorLayout";
@@ -15,6 +15,16 @@ import { formatProblemTime } from "../lib/time";
 import { isReady, useFactoryData, useNow } from "../state/FactoryData";
 
 type OpenCounts = Record<Severity, number>;
+
+const PANEL = { bg: "bg.panel", border: "1px solid", borderColor: "border.subtle", borderRadius: "8px", p: 4 } as const;
+const PANEL_TITLE = {
+  as: "h2",
+  fontSize: "12px",
+  fontWeight: 700,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  color: "fg.secondary",
+} as const;
 
 function openCountsByMachine(problems: Problem[]): Map<string, OpenCounts> {
   const counts = new Map<string, OpenCounts>();
@@ -80,17 +90,17 @@ export function Floor() {
         onRetry={data.refetchAll}
       >
         {(list) => (
-          <Grid templateColumns={{ base: "minmax(0, 1fr)", "2xl": "minmax(0, 1fr) minmax(0, 1fr)" }} gap={8}>
-            <Box as="section" aria-labelledby="faulty-heading">
+          <Grid templateColumns={{ base: "minmax(0, 1fr)", "2xl": "minmax(0, 5fr) minmax(0, 6fr)" }} gap={5} alignItems="start">
+            <Box as="section" aria-labelledby="faulty-heading" {...PANEL}>
               <Flex align="center" justify="space-between" wrap="wrap" gap={3} mb={3}>
-                <Heading id="faulty-heading" size="lg">
+                <Heading id="faulty-heading" {...PANEL_TITLE}>
                   Machines needing attention
                 </Heading>
                 <NewProblemsChip fresh={fresh} onShow={reveal} />
               </Flex>
               <Wrap spacing={2} mb={4} aria-label="Filter by zone">
                 <WrapItem>
-                  <Button size="sm" variant={zoneId ? "outline" : "solid"} onClick={() => setParam("zone", null)}>
+                  <Button size="xs" variant="chip" isActive={!zoneId} onClick={() => setParam("zone", null)}>
                     All zones ({faultyTotal})
                   </Button>
                 </WrapItem>
@@ -99,8 +109,9 @@ export function Floor() {
                   .map((z) => (
                     <WrapItem key={z.zone.id}>
                       <Button
-                        size="sm"
-                        variant={zoneId === z.zone.id ? "solid" : "outline"}
+                        size="xs"
+                        variant="chip"
+                        isActive={zoneId === z.zone.id}
                         aria-pressed={zoneId === z.zone.id}
                         onClick={() => setParam("zone", zoneId === z.zone.id ? null : z.zone.id)}
                       >
@@ -122,7 +133,7 @@ export function Floor() {
               />
             </Box>
 
-            <Box as="section" aria-label="Floor layout">
+            <Box as="section" aria-label="Floor layout" {...PANEL}>
               <FloorLayout
                 zones={layout}
                 openByMachine={openByMachine}
@@ -131,9 +142,6 @@ export function Floor() {
                 onSelectZone={(id) => setParam("zone", id)}
                 onSelectMachine={(id) => setParam("machine", id)}
               />
-              <HStack mt={2} fontSize="sm" color="gray.600">
-                <Text>Line order and positions are assumed; click a zone to filter the list, a machine for details.</Text>
-              </HStack>
             </Box>
           </Grid>
         )}
