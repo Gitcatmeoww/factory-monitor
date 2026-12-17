@@ -73,7 +73,7 @@ export function FloorLayout({
       {zones.length === 0 ? (
         <Text color="gray.600">No zones to show.</Text>
       ) : (
-        <Flex wrap="wrap" align="stretch" gap={2}>
+        <Flex wrap={{ base: "wrap", md: "nowrap" }} align="stretch" gap={2}>
           {zones.map((lz, i) => (
             <Fragment key={lz.zone.id}>
               {i > 0 && (
@@ -115,8 +115,8 @@ function ZonePanel({
   const health = HEALTH_STYLE[zone.health];
   return (
     <Box
-      flex="1 1 220px"
-      minW="220px"
+      flex={{ base: "1 1 220px", md: "1 1 0" }}
+      minW={{ base: "220px", md: "150px" }}
       borderWidth={selected ? "4px" : "2px"}
       borderColor={`${health.colorScheme}.${selected ? 600 : 400}`}
       borderRadius="lg"
