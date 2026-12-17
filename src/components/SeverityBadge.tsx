@@ -1,19 +1,38 @@
-import { Badge } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import type { Severity } from "../lib/model";
 
-const SEVERITY_STYLE: Record<Severity, { colorScheme: string; symbol: string; label: string }> = {
-  critical: { colorScheme: "red", symbol: "⛔", label: "Critical" },
-  warning: { colorScheme: "orange", symbol: "⚠", label: "Warning" },
-  info: { colorScheme: "blue", symbol: "ℹ", label: "Info" },
+/** Semantic theme tokens per severity, shared by badges and row severity bars. */
+export const SEVERITY_STYLE: Record<Severity, { fg: string; bg: string; symbol: string; label: string }> = {
+  critical: { fg: "alarm.critical", bg: "alarm.criticalBg", symbol: "◆", label: "Critical" },
+  warning: { fg: "alarm.warning", bg: "alarm.warningBg", symbol: "▲", label: "Warning" },
+  info: { fg: "alarm.info", bg: "alarm.infoBg", symbol: "●", label: "Info" },
 };
 
 /** Severity as symbol + word + colour, never colour alone. */
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  const { colorScheme, symbol, label } = SEVERITY_STYLE[severity];
+  const { fg, bg, symbol, label } = SEVERITY_STYLE[severity];
   return (
-    <Badge colorScheme={colorScheme} variant="solid" fontSize="sm" px={2} py={0.5} textTransform="none">
-      <span aria-hidden="true">{symbol} </span>
+    <Box
+      as="span"
+      display="inline-flex"
+      alignItems="center"
+      gap="4px"
+      h="20px"
+      px="6px"
+      bg={bg}
+      color={fg}
+      borderRadius="4px"
+      fontSize="11px"
+      fontWeight={700}
+      letterSpacing="0.06em"
+      textTransform="uppercase"
+      whiteSpace="nowrap"
+      flexShrink={0}
+    >
+      <span aria-hidden="true" style={{ fontSize: "9px" }}>
+        {symbol}
+      </span>
       {label}
-    </Badge>
+    </Box>
   );
 }

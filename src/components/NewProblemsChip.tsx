@@ -10,13 +10,24 @@ export function NewProblemsChip({ fresh, onShow }: { fresh: Problem[]; onShow: (
   return (
     <Button
       onClick={onShow}
-      size="sm"
-      colorScheme={critical ? "red" : "blue"}
+      size="xs"
+      h="26px"
+      px={3}
+      variant="chip"
       borderRadius="full"
+      fontSize="12px"
+      {...(critical
+        ? {
+            bg: "alarm.criticalBg",
+            borderColor: "alarm.critical",
+            color: "alarm.critical",
+            _hover: { bg: "alarm.criticalBg", color: "fg.primary" },
+          }
+        : {})}
       aria-live="polite"
       data-testid="new-problems-chip"
     >
-      <span aria-hidden>▲&nbsp;</span>
+      <span aria-hidden>↑&nbsp;</span>
       {label} · Show
     </Button>
   );

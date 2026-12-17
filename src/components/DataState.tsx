@@ -1,14 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertIcon,
-  AlertTitle,
-  Box,
-  Button,
-  Skeleton,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+import { Box, Button, Skeleton, Stack, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 interface DataStateProps<T> {
@@ -39,31 +29,43 @@ export function DataState<T>({
   if (data === undefined) {
     if (error) {
       return (
-        <Alert status="error" borderRadius="md" alignItems="flex-start">
-          <AlertIcon />
-          <Box flex="1">
-            <AlertTitle fontSize="lg">Couldn't load {what}.</AlertTitle>
-            <AlertDescription display="block" fontSize="md">
-              Check the connection, then retry.
-            </AlertDescription>
-            {onRetry && (
-              <Button mt={3} size="md" colorScheme="red" variant="outline" onClick={onRetry}>
-                Retry
-              </Button>
-            )}
-          </Box>
-        </Alert>
+        <Box
+          role="alert"
+          bg="bg.panel"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderLeft="4px solid"
+          borderLeftColor="alarm.critical"
+          borderRadius="6px"
+          px={4}
+          py={3}
+        >
+          <Text fontSize="14px" fontWeight={600} color="fg.primary">
+            <Box as="span" aria-hidden="true" color="alarm.critical">
+              ◆{" "}
+            </Box>
+            Couldn't load {what}.
+          </Text>
+          <Text mt={1} fontSize="13px" color="fg.secondary">
+            Check the connection, then retry.
+          </Text>
+          {onRetry && (
+            <Button mt={3} size="sm" variant="ack" onClick={onRetry}>
+              Retry
+            </Button>
+          )}
+        </Box>
       );
     }
     if (isLoading) {
       return (
-        <Stack role="status" aria-live="polite" spacing={3}>
-          <Text fontSize="md" color="gray.600">
+        <Stack role="status" aria-live="polite" spacing={2}>
+          <Text fontSize="11px" fontWeight={600} letterSpacing="0.08em" textTransform="uppercase" color="fg.muted">
             Loading {what}…
           </Text>
-          <Skeleton height="48px" />
-          <Skeleton height="48px" />
-          <Skeleton height="48px" />
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height="56px" borderRadius="6px" startColor="bg.raised" endColor="bg.hover" />
+          ))}
         </Stack>
       );
     }
@@ -71,12 +73,20 @@ export function DataState<T>({
 
   if (data === undefined || (isEmpty ? isEmpty(data) : false)) {
     return (
-      <Box borderWidth="1px" borderStyle="dashed" borderRadius="md" p={6} textAlign="center">
-        <Text fontSize="lg" fontWeight="semibold">
+      <Box
+        bg="bg.panel"
+        border="1px solid"
+        borderColor="border.subtle"
+        borderRadius="6px"
+        px={4}
+        py={5}
+        textAlign="center"
+      >
+        <Text fontSize="14px" fontWeight={500} color="fg.secondary">
           {emptyMessage ?? `No ${what} right now`}
         </Text>
         {emptyHint && (
-          <Text mt={1} fontSize="md" color="gray.600">
+          <Text mt={1} fontSize="12px" color="fg.muted">
             {emptyHint}
           </Text>
         )}

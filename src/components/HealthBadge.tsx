@@ -1,19 +1,33 @@
-import { Badge } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import type { Health } from "../lib/model";
 
-export const HEALTH_STYLE: Record<Health, { colorScheme: string; symbol: string; label: string }> = {
-  faulted: { colorScheme: "red", symbol: "✖", label: "Faulted" },
-  degraded: { colorScheme: "orange", symbol: "▲", label: "Degraded" },
-  healthy: { colorScheme: "green", symbol: "✔", label: "Healthy" },
+/**
+ * Zone health as symbol + word + colour, never colour alone. Healthy is deliberately grey:
+ * colour is reserved for abnormal states.
+ */
+export const HEALTH_STYLE: Record<Health, { fg: string; dot: string; symbol: string; label: string }> = {
+  faulted: { fg: "alarm.critical", dot: "alarm.critical", symbol: "◆", label: "Faulted" },
+  degraded: { fg: "alarm.warning", dot: "alarm.warning", symbol: "▲", label: "Degraded" },
+  healthy: { fg: "fg.secondary", dot: "equip.normal", symbol: "●", label: "Healthy" },
 };
 
-/** Zone health as symbol + word + colour, never colour alone. */
 export function HealthBadge({ health }: { health: Health }) {
-  const { colorScheme, symbol, label } = HEALTH_STYLE[health];
+  const { fg, dot, symbol, label } = HEALTH_STYLE[health];
   return (
-    <Badge colorScheme={colorScheme} variant="subtle" fontSize="sm" px={2} py={0.5} textTransform="none">
-      <span aria-hidden="true">{symbol} </span>
+    <Box
+      as="span"
+      display="inline-flex"
+      alignItems="center"
+      gap="6px"
+      fontSize="12px"
+      fontWeight={health === "healthy" ? 500 : 600}
+      color={fg}
+      whiteSpace="nowrap"
+    >
+      <Box as="span" aria-hidden="true" color={dot} fontSize="8px">
+        {symbol}
+      </Box>
       {label}
-    </Badge>
+    </Box>
   );
 }

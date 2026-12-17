@@ -1,9 +1,10 @@
-import { Badge, Box, Button, Flex, HStack, Heading, Tag, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { useState, type ReactNode } from "react";
 import type { Bands, FaultyMachine } from "../lib/bands";
 import type { Problem } from "../lib/model";
 import { countBySeverity, summaryText } from "../lib/alerts";
-import { SeverityBadge } from "./SeverityBadge";
+import { SectionLabel, StateTag } from "./SectionLabel";
+import { SEVERITY_STYLE, SeverityBadge } from "./SeverityBadge";
 
 export interface FaultyMachineListProps {
   bands: Bands;
@@ -24,7 +25,10 @@ type RowProps = Omit<FaultyMachineListProps, "bands" | "warningLimit" | "highlig
 
 const EMPTY = new Set<string>();
 
-/** Faulty machines in three urgency bands: Needs someone now, Warnings, Being handled (N3, N4). */
+// One column template for every row, so severity, names, issues and times line up down the list.
+const COLUMNS = { base: "96px minmax(0, 1fr)", md: "104px minmax(140px, 200px) minmax(0, 1fr) 132px 84px" };
+
+/** Faulty machines in three urgency bands as an alarm table: Needs someone now, Warnings, Being handled (N3, N4). */
 export function FaultyMachineList({
   bands,
   warningLimit = 5,
@@ -42,9 +46,24 @@ export function FaultyMachineList({
   return (
     <Box>
       {nothingActive ? (
-        <Text fontSize="2xl" fontWeight="semibold" color="green.700" py={4} role="status">
-          <span aria-hidden="true">✔ </span>No machines need attention.
-        </Text>
+        <Flex
+          role="status"
+          align="center"
+          gap={2}
+          px={4}
+          py={3}
+          bg="bg.panel"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderRadius="6px"
+          color="fg.secondary"
+          fontSize="14px"
+        >
+          <Box as="span" aria-hidden="true" color="fg.muted">
+            ✓
+          </Box>
+          No machines need attention.
+        </Flex>
       ) : (
         <>
           <Section title="Needs someone now" count={bands.now.length}>
@@ -53,7 +72,15 @@ export function FaultyMachineList({
           <Section title="Warnings" count={bands.warnings.length}>
             <Rows items={visibleWarnings} {...row} />
             {hiddenWarnings > 0 && (
-              <Button mt={2} variant="outline" onClick={() => setShowAllWarnings((s) => !s)}>
+              <Button
+                mt={1}
+                size="xs"
+                variant="ghost"
+                color="fg.secondary"
+                fontWeight={500}
+                _hover={{ bg: "bg.hover", color: "fg.primary" }}
+                onClick={() => setShowAllWarnings((s) => !s)}
+              >
                 {showAllWarnings ? "Show fewer" : `Show ${hiddenWarnings} more`}
               </Button>
             )}
@@ -62,19 +89,28 @@ export function FaultyMachineList({
       )}
 
       {bands.handled.length > 0 && (
-        <Box as="section" mt={6}>
-          <Heading as="h3" size="md">
+        <Box as="section" mt={5}>
+          <Flex as="h3" align="center" gap={3} m={0} mb={2}>
             <Button
-              variant="ghost"
-              size="lg"
+              variant="unstyled"
+              display="inline-flex"
+              h="auto"
+              minW={0}
+              fontSize="11px"
+              fontWeight={600}
+              letterSpacing="0.08em"
+              textTransform="uppercase"
+              color="fg.secondary"
+              _hover={{ color: "fg.primary" }}
               aria-expanded={handledOpen}
               aria-controls="being-handled"
               onClick={() => setHandledOpen((o) => !o)}
             >
               <span aria-hidden="true">{handledOpen ? "▾" : "▸"}&nbsp;</span>
-              Being handled ({bands.handled.length})
+              Being handled · {bands.handled.length}
             </Button>
-          </Heading>
+            <Box flex="1" h="1px" bg="border.subtle" aria-hidden="true" />
+          </Flex>
           {handledOpen && (
             <Box id="being-handled">
               <Rows items={bands.handled} {...row} />
@@ -89,10 +125,8 @@ export function FaultyMachineList({
 function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   if (count === 0) return null;
   return (
-    <Box as="section" mt={4} aria-label={title}>
-      <Heading as="h3" size="md" mb={2}>
-        {title} ({count})
-      </Heading>
+    <Box as="section" mt={4} _first={{ mt: 0 }} aria-label={title}>
+      <SectionLabel count={count}>{title}</SectionLabel>
       {children}
     </Box>
   );
@@ -100,7 +134,18 @@ function Section({ title, count, children }: { title: string; count: number; chi
 
 function Rows({ items, ...row }: RowProps & { items: FaultyMachine[] }) {
   return (
-    <Box as="ul" role="list" listStyleType="none" m={0} p={0}>
+    <Box
+      as="ul"
+      role="list"
+      listStyleType="none"
+      m={0}
+      p={0}
+      bg="bg.panel"
+      border="1px solid"
+      borderColor="border.subtle"
+      borderRadius="6px"
+      overflow="hidden"
+    >
       {items.map((f) => (
         <Row key={f.machine.id} f={f} {...row} />
       ))}
@@ -124,6 +169,8 @@ function Row({
   const isSelected = selectedId === f.machine.id;
   const isNew = f.open.some((p) => highlightIds.has(p.id));
   const summary = summaryText(countBySeverity(f.open, { openOnly: true }));
+  // Stopped with no alert is as urgent as a critical; handled rows lose their colour (grey = under control).
+  const barColor = handled ? "border.strong" : f.worst ? SEVERITY_STYLE[f.worst].fg : "alarm.critical";
 
   return (
     <Box
@@ -133,77 +180,96 @@ function Row({
       data-band={f.band}
       data-machine={f.machine.id}
       aria-current={isSelected ? "true" : undefined}
-      borderWidth="2px"
-      borderColor={isSelected ? "blue.500" : "transparent"}
-      borderBottomColor={isSelected ? "blue.500" : "gray.200"}
-      borderRadius="md"
-      py={3}
-      px={2}
-      opacity={handled ? 0.65 : 1}
+      position="relative"
+      display="flex"
+      alignItems="center"
+      gap={3}
+      minH="56px"
+      pl="4px"
+      pr={3}
+      bg={isSelected ? "bg.raised" : "transparent"}
+      boxShadow={isSelected ? "inset 0 0 0 1px var(--chakra-colors-accent)" : undefined}
+      borderTop="1px solid"
+      borderTopColor="border.subtle"
+      _first={{ borderTop: "none" }}
+      _hover={{ bg: isSelected ? "bg.raised" : "bg.hover" }}
+      color={handled ? "fg.muted" : "fg.primary"}
     >
-      <Flex align="center" gap={3}>
-        <Box
-          as="button"
-          type="button"
-          flex="1"
-          minW={0}
-          textAlign="left"
-          aria-label={`Open details for ${name}`}
-          onClick={() => onSelect(f.machine.id)}
-          borderRadius="md"
-          p={1}
-          _hover={{ bg: "gray.50" }}
-          _focusVisible={{ outline: "2px solid", outlineColor: "blue.500" }}
-        >
-          <HStack spacing={3} wrap="wrap">
-            {f.worst ? (
-              <SeverityBadge severity={f.worst} />
-            ) : (
-              <Badge colorScheme="red" variant="solid" fontSize="sm" px={2} py={0.5} textTransform="none">
-                <span aria-hidden="true">■ </span>Stopped
-              </Badge>
-            )}
-            <Text as="span" fontWeight="bold" fontSize="xl">
+      <Box position="absolute" left={0} top={0} bottom={0} w="4px" bg={barColor} aria-hidden="true" />
+      <Box
+        as="button"
+        type="button"
+        flex="1"
+        minW={0}
+        display="grid"
+        gridTemplateColumns={COLUMNS}
+        alignItems="center"
+        columnGap={4}
+        rowGap={1}
+        textAlign="left"
+        py={2}
+        pl={3}
+        aria-label={`Open details for ${name}`}
+        onClick={() => onSelect(f.machine.id)}
+        _focusVisible={{ outline: "2px solid", outlineColor: "accent", outlineOffset: "-2px" }}
+      >
+        <Box opacity={handled ? 0.6 : 1}>
+          {f.worst ? (
+            <SeverityBadge severity={f.worst} />
+          ) : (
+            <StateTag color="alarm.critical">
+              <span aria-hidden="true">■&nbsp;</span>Stopped
+            </StateTag>
+          )}
+        </Box>
+        <Box minW={0}>
+          <Flex align="center" gap={2} minW={0}>
+            <Text as="span" fontSize="15px" fontWeight={600} noOfLines={1} color={handled ? "fg.secondary" : "fg.primary"}>
               {name}
             </Text>
-            <Text as="span" color="gray.600" fontSize="md">
-              {zoneName(f.machine.zoneId)}
-            </Text>
-            {f.stopped && f.worst && (
-              <Tag size="md" colorScheme="red" variant="outline">
-                Stopped
-              </Tag>
-            )}
-            {summary && (
-              <Text as="span" fontSize="md" fontWeight="semibold" data-testid="faulty-summary">
-                {summary}
-              </Text>
-            )}
-            {handled && (
-              <Tag size="md" colorScheme="gray">
-                <span aria-hidden="true">✔&nbsp;</span>Acknowledged
-              </Tag>
-            )}
-            {isNew && (
-              <Tag size="sm" colorScheme="teal" variant="outline">
-                New
-              </Tag>
-            )}
-          </HStack>
-          <Text mt={1} fontSize="md" noOfLines={1}>
-            {f.headline}
-            {f.headlineProblem && (
-              <Text as="span" color="gray.600">
-                {" · "}
-                {formatTime(f.headlineProblem, now)}
-              </Text>
-            )}
+            {f.stopped && f.worst && !handled && <StateTag color="alarm.critical">Stopped</StateTag>}
+            {isNew && <StateTag color="accent">New</StateTag>}
+          </Flex>
+          <Text as="span" display="block" fontSize="12px" color="fg.muted" noOfLines={1}>
+            {zoneName(f.machine.zoneId)}
           </Text>
         </Box>
+        <Text
+          as="span"
+          display="block"
+          gridColumn={{ base: "1 / -1", md: "auto" }}
+          fontSize="14px"
+          color={handled ? "fg.muted" : "fg.secondary"}
+          noOfLines={1}
+          title={f.headline}
+        >
+          {f.headline}
+        </Text>
+        <Flex display={{ base: "none", md: "flex" }} align="center" gap={2} minW={0}>
+          {summary && (
+            <Text as="span" fontSize="12px" color="fg.muted" noOfLines={1} data-testid="faulty-summary">
+              {summary}
+            </Text>
+          )}
+          {handled && <StateTag>Acknowledged</StateTag>}
+        </Flex>
+        <Text
+          as="span"
+          display={{ base: "none", md: "block" }}
+          fontSize="12px"
+          color="fg.muted"
+          textAlign="right"
+          whiteSpace="nowrap"
+          sx={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          {f.headlineProblem ? formatTime(f.headlineProblem, now) : ""}
+        </Text>
+      </Box>
+      <Box w={{ base: "auto", md: "150px" }} flexShrink={0} display="flex" justifyContent="flex-end">
         {!handled && f.open.length > 0 && (
           <AcknowledgeAction name={name} open={f.open} pendingIds={pendingIds} onAcknowledge={onAcknowledge} />
         )}
-      </Flex>
+      </Box>
     </Box>
   );
 }
@@ -225,8 +291,9 @@ function AcknowledgeAction({
   return (
     <Button
       flexShrink={0}
-      size="lg"
-      colorScheme="blue"
+      size="sm"
+      variant="ack"
+      fontSize="13px"
       isDisabled={allPending}
       aria-label={single && !allPending ? `Acknowledge ${name}: ${single.message}` : undefined}
       onClick={() => open.filter((p) => !pendingIds.has(p.id)).forEach((p) => onAcknowledge(p.id))}

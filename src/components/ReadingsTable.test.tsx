@@ -22,6 +22,6 @@ describe("ReadingsTable", () => {
     expect(within(temp).getByText("20–80 °C")).toBeInTheDocument();
     expect(temp).toHaveTextContent("High");
     expect(row("Throughput")).toHaveTextContent("Low");
-    expect(within(row("Vibration")).getByText("Normal")).toBeInTheDocument();
+    expect(within(row("Vibration")).getByText("OK")).toBeInTheDocument();
   });
 });

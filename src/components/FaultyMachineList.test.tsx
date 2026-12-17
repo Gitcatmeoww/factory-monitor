@@ -72,9 +72,9 @@ describe("FaultyMachineList", () => {
         problem({ machineId: "c", acknowledged: true }),
       ],
     );
-    expect(screen.getByRole("heading", { name: "Needs someone now (1)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Warnings (1)" })).toBeInTheDocument();
-    const handledToggle = screen.getByRole("button", { name: /Being handled \(1\)/ });
+    expect(screen.getByRole("heading", { name: "Needs someone now · 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Warnings · 1" })).toBeInTheDocument();
+    const handledToggle = screen.getByRole("button", { name: /Being handled · 1/ });
     expect(handledToggle).toHaveAttribute("aria-expanded", "false");
     expect(rows().map((r) => r.dataset.band)).toEqual(["now", "warnings"]);
 
@@ -97,13 +97,14 @@ describe("FaultyMachineList", () => {
     expect(within(r).getByText("Critical")).toBeInTheDocument();
     expect(within(r).getByText("Stopped")).toBeInTheDocument();
     expect(within(r).getByTestId("faulty-summary")).toHaveTextContent("1 critical · 1 warning");
-    expect(within(r).getByText(/Hot/)).toHaveTextContent("Hot · 2 min ago");
+    expect(within(r).getByText("Hot")).toBeInTheDocument();
+    expect(within(r).getByText("2 min ago")).toBeInTheDocument();
   });
 
   it("caps warnings and toggles Show more / Show fewer", async () => {
     const ms = ["a", "b", "c", "d"].map((id) => machine(id));
     const { user } = setup(ms, ms.map((m) => problem({ machineId: m.id })), { warningLimit: 2 });
-    expect(screen.getByRole("heading", { name: "Warnings (4)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Warnings · 4" })).toBeInTheDocument();
     expect(rows()).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Show 2 more" }));
     expect(rows()).toHaveLength(4);
@@ -149,7 +150,7 @@ describe("FaultyMachineList", () => {
   it("shows a calm message when nothing needs attention, keeping handled", () => {
     setup([machine("a")], [problem({ machineId: "a", acknowledged: true })]);
     expect(screen.getByText("No machines need attention.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Being handled \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Being handled · 1/ })).toBeInTheDocument();
   });
 
   it("shows the calm message alone when there is nothing at all", () => {

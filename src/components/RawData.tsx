@@ -21,37 +21,47 @@ export function RawData({ problem }: { problem: Problem }) {
   return (
     <Box>
       <Button
-        size="sm"
-        variant="outline"
+        size="xs"
+        variant="ghost"
+        color="fg.muted"
+        fontWeight={500}
+        px={1}
+        _hover={{ bg: "bg.hover", color: "fg.primary" }}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
+        <span aria-hidden="true">{open ? "▾" : "▸"}&nbsp;</span>
         Raw data
       </Button>
       {open && (
-        <Box id={panelId} mt={2}>
+        <Box id={panelId} mt={1} fontSize="12px">
           {problem.issues.length > 0 && (
             <Box mb={2}>
-              <Text fontWeight="semibold">Corrections made</Text>
-              <UnorderedList>
+              <Text fontWeight={600} color="fg.secondary">
+                Corrections made
+              </Text>
+              <UnorderedList color="fg.secondary">
                 {problem.issues.map((issue) => (
                   <ListItem key={issue}>{DATA_ISSUE_TEXT[issue]}</ListItem>
                 ))}
               </UnorderedList>
             </Box>
           )}
-          <Text fontSize="sm" color="gray.600">
+          <Text color="fg.muted">
             Source: {SOURCE_LABEL[problem.source]} · Received timestamp: {problem.timestamp}
           </Text>
           <Box
             as="pre"
             mt={1}
             p={2}
-            bg="gray.50"
-            borderRadius="md"
+            bg="bg.canvas"
+            color="fg.secondary"
+            border="1px solid"
+            borderColor="border.subtle"
+            borderRadius="6px"
             fontFamily="mono"
-            fontSize="sm"
+            fontSize="12px"
             overflowX="auto"
             whiteSpace="pre"
           >

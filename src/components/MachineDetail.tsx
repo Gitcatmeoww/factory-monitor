@@ -1,12 +1,48 @@
-import { Box, Heading, List, ListItem, SimpleGrid, Text } from "@chakra-ui/react";
+import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { outOfRange, readingsFor } from "../lib/telemetry";
 import { formatClock, formatWhen } from "../lib/time";
 import { useEvents } from "../hooks/useEvents";
 import { useFactoryData } from "../state/FactoryData";
+import type { Machine } from "../types";
 import { ReadingsTable } from "./ReadingsTable";
+import { SectionLabel } from "./SectionLabel";
 
-const STATUS_TEXT = { running: "Running", idle: "Idle", error: "Stopped (error)", maintenance: "In maintenance" } as const;
+// Running is normal, so it stays grey; only abnormal states get colour.
+const STATUS_STYLE: Record<Machine["status"], { label: string; color: string; bg: string }> = {
+  running: { label: "Running", color: "fg.secondary", bg: "bg.raised" },
+  idle: { label: "Idle", color: "state.idle", bg: "bg.raised" },
+  error: { label: "Stopped (error)", color: "alarm.critical", bg: "alarm.criticalBg" },
+  maintenance: { label: "In maintenance", color: "state.maintenance", bg: "state.maintenanceBg" },
+};
+
+/** Machine status as a small pill: dot + word, never colour alone. */
+export function MachineStatusPill({ status }: { status: Machine["status"] }) {
+  const s = STATUS_STYLE[status];
+  return (
+    <Flex
+      as="span"
+      display="inline-flex"
+      align="center"
+      gap="6px"
+      h="22px"
+      px={2}
+      borderRadius="full"
+      border="1px solid"
+      borderColor="border.subtle"
+      bg={s.bg}
+      color={s.color}
+      fontSize="12px"
+      fontWeight={600}
+      whiteSpace="nowrap"
+    >
+      <Box as="span" aria-hidden="true" w="6px" h="6px" borderRadius="full" bg="currentColor" />
+      {s.label}
+    </Flex>
+  );
+}
+
+const mutedSmall = { fontSize: "13px", color: "fg.muted" } as const;
 
 /** The "why" behind a problem: live readings against normal ranges, and what happened recently. */
 export function MachineDetail({ machineId, now, children }: { machineId: string; now: number; children?: ReactNode }) {
@@ -15,7 +51,11 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
   const machine = lookup?.machines.get(machineId);
 
   if (!machine) {
-    return <Text color="gray.700">No machine data for “{machineId}”. Check the machine on the floor.</Text>;
+    return (
+      <Text {...mutedSmall} color="fg.secondary">
+        No machine data for “{machineId}”. Check the machine on the floor.
+      </Text>
+    );
   }
 
   const readings = readingsFor(machine.type, machine.telemetry, machine.status);
@@ -26,38 +66,60 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
     .slice(0, 5);
 
   return (
-    <SimpleGrid minChildWidth="340px" spacing={6}>
-      <Box>
-        <Heading size="sm" mb={1}>
-          {machine.name} — {STATUS_TEXT[machine.status]}
-        </Heading>
-        <Text fontSize="sm" color="gray.700" mb={2}>
+    <Stack spacing={6}>
+      <Box as="section">
+        <SectionLabel
+          aside={
+            <Text as="span" fontSize="11px" color="fg.muted" sx={{ fontVariantNumeric: "tabular-nums" }}>
+              as of {formatClock(Date.parse(machine.lastUpdated))}
+            </Text>
+          }
+        >
+          Live readings
+        </SectionLabel>
+        <Text fontSize="13px" mb={2} color={flagged.length === 0 ? "fg.muted" : "fg.secondary"}>
           {flagged.length === 0
             ? "All readings in normal range."
-            : `${flagged.length} reading${flagged.length > 1 ? "s" : ""} out of normal range: ${flagged.map((r) => r.label.toLowerCase()).join(", ")}.`}{" "}
-          Readings from {formatClock(Date.parse(machine.lastUpdated))}.
+            : `${flagged.length} reading${flagged.length > 1 ? "s" : ""} out of normal range: ${flagged.map((r) => r.label.toLowerCase()).join(", ")}.`}
         </Text>
         <ReadingsTable readings={readings} />
       </Box>
-      {children && <Box gridColumn={{ md: "1 / -1" }}>{children}</Box>}
-      <Box>
-        <Heading size="sm" mb={2}>
-          Recent events
-        </Heading>
-        {events.isLoading && <Text fontSize="sm">Loading events…</Text>}
-        {events.isError && <Text fontSize="sm">Couldn't load events.</Text>}
-        {events.data && recent.length === 0 && <Text fontSize="sm">No recent events for this machine.</Text>}
-        <List spacing={2}>
-          {recent.map((e) => (
-            <ListItem key={e.id} fontSize="sm">
-              <Text as="span" color="gray.600">
-                {formatWhen(Date.parse(e.timestamp), now)}:{" "}
-              </Text>
-              {e.message}
-            </ListItem>
-          ))}
-        </List>
+      {children}
+      <Box as="section">
+        <SectionLabel>Recent events</SectionLabel>
+        {events.isLoading && <Text {...mutedSmall}>Loading events…</Text>}
+        {events.isError && <Text {...mutedSmall}>Couldn't load events.</Text>}
+        {events.data && recent.length === 0 && <Text {...mutedSmall}>No recent events for this machine.</Text>}
+        {recent.length > 0 && (
+          <Box as="ul" listStyleType="none" m={0} p={0}>
+            {recent.map((e) => (
+              <Flex
+                as="li"
+                key={e.id}
+                gap={3}
+                py={1.5}
+                fontSize="13px"
+                borderTop="1px solid"
+                borderTopColor="border.subtle"
+                _first={{ borderTop: "none" }}
+              >
+                <Text
+                  as="span"
+                  flexShrink={0}
+                  w="88px"
+                  color="fg.muted"
+                  sx={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {formatWhen(Date.parse(e.timestamp), now)}
+                </Text>
+                <Text as="span" color="fg.secondary">
+                  {e.message}
+                </Text>
+              </Flex>
+            ))}
+          </Box>
+        )}
       </Box>
-    </SimpleGrid>
+    </Stack>
   );
 }
