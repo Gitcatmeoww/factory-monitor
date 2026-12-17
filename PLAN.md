@@ -69,15 +69,15 @@ normal readings, the floor map.
 | --- | --- | --- |
 | N1 State within seconds | Status bar, 4 headline numbers, zones sorted worst first; health as symbol + word + colour | Built |
 | N2 Trust the numbers | Counts and health computed from machines and alerts, not the zone config; mismatches shown (Painting: config 4, 3 reporting) | Built |
-| N3 Find critical problems fast | Sorted unacknowledged, then critical, warning, info, newest; filters with counts; group by machine (50 alerts become at most 14 rows); order frozen while reading, with a "N new problems" chip | Next |
+| N3 Find critical problems fast | Sorted unacknowledged, then critical, warning, info, newest; filters with counts; group by machine (50 alerts become at most 14 rows); order frozen while reading, with a "N new problems" chip | Built |
 | N4 Track what is handled | Acknowledge updates at once; acknowledged rows dimmed, tagged and kept below open ones | Built |
-| N5 No unexplained blank screen | Loading, error and empty states say what happened and what to do; data kept on screen if a refresh fails | Next |
+| N5 No unexplained blank screen | Loading, error and empty states say what happened and what to do; data kept on screen if a refresh fails | Built |
 | N6 Trust each alert | Every alert normalized on arrival; name and zone taken from the machine list; bad data tagged "Data issue" | Built |
 | N7 Know it is current | Status bar: Live, Waiting or Offline, plus "updated N s ago" | Built |
 | N8 Live and loaded agree | REST and live alerts share one normalizer and one store; merged by id, no duplicates; list capped for long sessions | Built |
 | N9 See clusters | Floor map: a panel per zone, a tile per machine, from the same store | Built |
-| N10 No outside knowledge | Readings against normal ranges, out-of-range ones in words; one "what to check" line per alert type | Next |
-| N11 Raw data | Raw alert payload and any corrections, one click away | Next |
+| N10 No outside knowledge | Readings against normal ranges, out-of-range ones in words; one "what to check" line per alert type | Built |
+| N11 Raw data | Raw alert payload and any corrections, one click away | Built |
 
 ### Design decisions on the ticket questions
 
@@ -113,13 +113,12 @@ normal readings, the floor map.
 
 ### Build order
 
-Cut from the bottom if time runs short.
-
-1. Calm updates: frozen order and "N new problems" chip (N3)
-2. Group by machine; collapse acknowledged (N3)
-3. Keep data on screen when a refresh fails; dim it while offline (N5, N7)
-4. Raw data view (N11)
-5. "What to check" per alert type (N10)
+1. ~~Calm updates: frozen order and "N new problems" chip (N3)~~ done
+2. ~~Group by machine; collapse acknowledged (N3)~~ done
+3. ~~Keep data on screen when a refresh fails; dim it while offline (N5, N7)~~ done
+4. ~~Raw data view (N11)~~ done
+5. ~~"What to check" per alert type (N10)~~ done
+6. Polish: dates older than a day as a date, not "459 days ago"; floor map uses the same machine detail
 
 ### Out of scope
 

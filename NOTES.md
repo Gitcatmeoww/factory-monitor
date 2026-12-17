@@ -12,6 +12,11 @@ Running log of decisions, assumptions, surprises and next steps. The plan is in 
 | 09:49 | Paused building to rework the design; rewrote the plan around the tickets | The PM stressed UX and product thinking; the first plan listed features but didn't map them to ticket asks |
 | 10:15 | Restructured the plan as user understanding → needs (N1–N11) → solution mapped to needs | Every design choice should trace to a user need or a ticket quote |
 | 10:15 | Made "group by machine" and "freeze order while reading" the next priorities | N3: 50+ alerts come from at most 14 machines, and operators fix machines; the realtime ticket asks to avoid distracting movement |
+| 10:18 | Problems list is now one row per machine; 50 alerts fit on about 14 rows | Operators fix machines; one click acknowledges a machine's problems |
+| 10:18 | New problems are held behind a chip ("27 new problems (4 critical) · Show") instead of reordering the list | Realtime ticket: avoid distracting movement. Trade-off: a new critical waits for one click. Mitigations: the chip turns red and counts criticals, and the headline numbers and zone cards update immediately. If nothing is on screen, new problems appear directly |
+| 10:18 | Added hypothetical error codes with 2–3 "what to check" steps and a safety line | N10: new operators shouldn't need outside knowledge. The PM confirmed hypothetical codes are fine; real ones would come from the machine documentation |
+| 10:18 | Each alert has a "Raw data" view showing the payload as received and any corrections made | N11: experienced operators want the raw data; it also explains every "Data issue" tag, which a hover tooltip couldn't do on a touch screen |
+| 10:18 | After first load, a failed refresh keeps the last data; offline dims the screen; startup shows "Connecting…" | N5, N7: never a blank or misleading screen |
 
 ## How to run and check
 
