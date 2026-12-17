@@ -1,6 +1,7 @@
 import { Box, Flex, Heading, HStack, Text } from "@chakra-ui/react";
 import { useId, type KeyboardEvent } from "react";
 import { zoneCode, type LayoutZone } from "../lib/layout";
+import { PANEL_TITLE } from "./SectionLabel";
 import type { Machine } from "../types";
 import { MachineGlyph } from "./MachineGlyph";
 
@@ -164,7 +165,7 @@ export function FloorLayout({
     <Box as="section" aria-labelledby="floor-layout-heading" bg="bg.panel" borderWidth="1px" borderColor="border.subtle" borderRadius="md">
       <Flex justify="space-between" align="center" wrap="wrap" gap={3} px={4} py={3} borderBottomWidth="1px" borderColor="border.subtle">
         <HStack spacing={3} align="baseline">
-          <Heading id="floor-layout-heading" as="h2" fontSize="xs" letterSpacing="0.12em" textTransform="uppercase" color="fg.secondary">
+          <Heading id="floor-layout-heading" {...PANEL_TITLE}>
             Floor — Live
           </Heading>
           <Text fontSize="xs" color="fg.muted">

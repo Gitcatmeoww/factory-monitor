@@ -10,6 +10,7 @@ import { NewProblemsChip } from "../components/NewProblemsChip";
 import { useHoldNew } from "../hooks/useHoldNew";
 import { bandMachines, countByZone, type Bands } from "../lib/bands";
 import { layoutFloor, zoneCode } from "../lib/layout";
+import { PANEL_TITLE } from "../components/SectionLabel";
 import type { Problem, Severity } from "../lib/model";
 import { formatProblemTime } from "../lib/time";
 import { isReady, useFactoryData, useNow } from "../state/FactoryData";
@@ -17,14 +18,6 @@ import { isReady, useFactoryData, useNow } from "../state/FactoryData";
 type OpenCounts = Record<Severity, number>;
 
 const PANEL = { bg: "bg.panel", border: "1px solid", borderColor: "border.subtle", borderRadius: "8px", p: 4 } as const;
-const PANEL_TITLE = {
-  as: "h2",
-  fontSize: "12px",
-  fontWeight: 700,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  color: "fg.secondary",
-} as const;
 
 function openCountsByMachine(problems: Problem[]): Map<string, OpenCounts> {
   const counts = new Map<string, OpenCounts>();

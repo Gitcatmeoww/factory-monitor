@@ -80,3 +80,17 @@ export function PanelSection({ children, ...rest }: { children: ReactNode } & Bo
     </Box>
   );
 }
+
+/**
+ * Title of a top-level panel ("Machines needing attention", "Floor"): larger and brighter than the
+ * small uppercase section labels inside, so the two main areas of the screen are found first.
+ */
+export const PANEL_TITLE = {
+  as: "h2",
+  fontSize: "18px",
+  lineHeight: "24px",
+  fontWeight: 600,
+  letterSpacing: "-0.01em",
+  color: "fg.primary",
+  m: 0,
+} as const;
