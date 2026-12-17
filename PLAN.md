@@ -70,54 +70,68 @@ Grouped by what the user is trying to do. IDs are referenced in the solution.
 - Telemetry units are inferred: °C, mm/s, units/h, kW.
 - The machine list is the source of truth when it disagrees with the zone config.
 - The live feed is healthy if a message arrived in the last 10 s (telemetry comes every 3 s).
+- The line runs Assembly → Welding → Painting → Packaging. The data has no positions or station order, so the layout config sets them.
+- Acknowledged means someone is on it, not that it is fixed.
 
 ## 2. Proposed solution
 
 ### Screen order
 
-Top to bottom, each line answers the next question: trust, overall state, where, which machine, why.
+One main screen. Faulty machines come first for operators; the live floor layout sits below for
+supervisors and the plant manager. On a very wide wall screen the two sit side by side.
 
 ```
-● Live · updated 3 s ago                                   ← can I trust this?       N7
-[2 Critical] [2 Warnings] [10/14 running] [2 of 4 zones]   ← how bad overall?        N1 N2
-✖ Welding  ✖ Packaging  ✔ Assembly  ✔ Painting              ← where? (click = filter) N1 N9
-⛔ Spot Welder #2 · Welding · 2 problems   [Acknowledge] ▸  ← which machine?          N3 N4
-   Temp 92 °C, high (normal 20–88) · events · raw data    ← why? (expands in place) N10 N11
+● Live · updated 3 s ago · 2 critical · 3 warning · 10/14 running    ← can I trust this? how bad?  N7 N1
+Zones: [All 5] [Welding 3] [Packaging 1] [Assembly 1]                  ← narrow down                 N3
+
+NEEDS SOMEONE NOW                                                      ← which machine first?        N3
+ ⛔ Box Press #1    Packaging · Stopped · Hydraulic pressure    [Acknowledge]
+ ⛔ Spot Welder #2  Welding · Stopped · 1 critical, 1 warning   [Acknowledge all]
+WARNINGS (5 of 12)                                  Show 7 more
+ ⚠ Arc Welder #1   Welding · Vibration above normal             [Acknowledge]
+BEING HANDLED (2) ▸                                                    ← acknowledged, still faulty  N4
+
+FLOOR LAYOUT (live)                                                    ← where is trouble?           N9
+ [Assembly ✔ ■■■■] → [Welding ✖ ■□■] → [Painting ✔ ■■■] → [Packaging ✖ ■□■■]
+
+Click any machine (list or layout) → side panel: problems, readings vs normal,
+what to check, recent events, raw data                                                              N10 N11
 ```
 
-Can wait (smaller, lower or one click away): healthy zones, info alerts, acknowledged problems,
-normal readings, the floor map.
+Can wait (on the layout only, or one click away): machines with only info alerts, machines in
+planned maintenance, readings, recent events, raw data.
 
 ### How it maps to user needs
 
 | Need | Solution | Status |
 | --- | --- | --- |
-| N1 State within seconds | Status bar, 4 headline numbers, zones sorted worst first; health as symbol + word + colour | Built |
+| N1 State within seconds | One status line with totals; live floor layout with each zone's health as symbol + word + colour | Next |
 | N2 Trust the numbers | Counts and health computed from machines and alerts, not the zone config; mismatches shown (Painting: config 4, 3 reporting) | Built |
-| N3 Find critical problems fast | Sorted unacknowledged, then critical, warning, info, newest; filters with counts; group by machine (50 alerts become at most 14 rows); order frozen while reading, with a "N new problems" chip | Built |
-| N4 Track what is handled | Acknowledge updates at once; acknowledged rows dimmed, tagged and kept below open ones | Built |
+| N3 Find critical problems fast | Faulty machines on top in 3 bands: Needs someone now (all shown), Warnings (first 5, then Show more), Being handled (collapsed); zone chips with counts; new problems held behind a chip | Next |
+| N4 Track what is handled | Being handled band: acknowledged machines that are still faulty stay visible until fixed | Next |
 | N5 No unexplained blank screen | Loading, error and empty states say what happened and what to do; data kept on screen if a refresh fails | Built |
 | N6 Trust each alert | Every alert normalized on arrival; name and zone taken from the machine list; bad data tagged "Data issue" | Built |
-| N7 Know it is current | Status bar: Live, Waiting or Offline, plus "updated N s ago" | Built |
+| N7 Know it is current | Status line: Connecting, Live, Waiting or Offline, plus "updated N s ago"; offline dims the screen | Built |
 | N8 Live and loaded agree | REST and live alerts share one normalizer and one store; merged by id, no duplicates; list capped for long sessions | Built |
-| N9 See clusters | Floor map: a panel per zone, a tile per machine, from the same store | Built |
-| N10 No outside knowledge | Readings against normal ranges, out-of-range ones in words; one "what to check" line per alert type | Built |
-| N11 Raw data | Raw alert payload and any corrections, one click away | Built |
+| N9 See clusters | Live floor layout in line order (Assembly → Welding → Painting → Packaging) with flow arrows; a stopped station stands out; clicking a zone filters the list | Next |
+| N10 No outside knowledge | Side panel: readings against normal ranges, out-of-range ones in words; "what to check" steps and a safety line per alert type | Built |
+| N11 Raw data | Raw alert payload and any corrections, on each problem in the side panel | Built |
 
-### Design decisions on the ticket questions
+### Design decisions
 
-| Ticket question | Decision | Ticket |
+| Question | Decision | Source |
 | --- | --- | --- |
-| What should an operator see first, and what can wait? | See Screen order | Factory overview |
+| What should an operator see first, and what can wait? | Faulty machines first, the floor layout second (see Screen order) | Factory overview |
+| What counts as a faulty machine? | Stopped in error, or has an open critical or warning alert. Info-only and planned maintenance show on the layout only | Our design |
 | What happens when data is loading, unavailable or empty? | Each state names what happened and the next step; a failed refresh keeps the last data | Factory overview |
-| Should a zone link to its problems? | Yes: "View problems" opens the list filtered to that zone | Factory overview |
-| What does "manage" mean? | Acknowledge (see Assumptions) | Active problems |
-| How should filtering, grouping and sorting work at volume? | Group by machine, filter by severity and zone with counts, collapse acknowledged | Active problems |
+| Should a zone link to its problems? | Yes: clicking a zone on the layout or a zone chip filters the list | Factory overview |
+| What does "manage" mean? | Acknowledge (see Assumptions). Acknowledged is not fixed: the machine moves to Being handled and stays visible while still faulty | Active problems |
+| How should filtering, grouping and sorting work at volume? | One row per machine; 3 bands by urgency; warnings capped at 5 with Show more; zone chips with counts | Active problems |
 | What if an acknowledge request fails? | Revert the row and say it is still unacknowledged; a live alert the server doesn't know stays acknowledged "on this screen only" | Active problems |
 | How do live events and REST data combine? | REST is the baseline; live merges in by id; names always from the lookup; an acknowledgement is never undone | Real-time |
-| What does the operator see when the connection drops? | Red banner "Offline, showing data from HH:MM"; nothing cleared; data dimmed; full refetch on reconnect | Real-time |
-| How to avoid distracting movement? | Freeze the list order while someone reads; numbers update in place without animation | Real-time |
-| Which visualization fits, and what does it leave out? | Grouped grid. Leaves out physical layout and line flow: the data has no positions or station order | Topology |
+| What does the operator see when the connection drops? | Status line "Offline, showing data from HH:MM"; nothing cleared; screen dimmed; full refetch on reconnect | Real-time |
+| How to avoid distracting movement? | New problems held behind a chip; numbers update in place without animation | Real-time |
+| Which visualization fits, and what does it leave out? | Zones left to right in line order with flow arrows, machines inside. Positions come from a small layout config marked as assumed; unknown zones and machines are placed automatically. Leaves out exact physical positions and distances | Topology |
 | Which source wins when they disagree? | The machine list; the zone config only for names | Topology |
 
 ## 3. Appendix
@@ -138,12 +152,12 @@ normal readings, the floor map.
 
 ### Build order
 
-1. ~~Calm updates: frozen order and "N new problems" chip (N3)~~ done
-2. ~~Group by machine; collapse acknowledged (N3)~~ done
-3. ~~Keep data on screen when a refresh fails; dim it while offline (N5, N7)~~ done
-4. ~~Raw data view (N11)~~ done
-5. ~~"What to check" per alert type (N10)~~ done
-6. ~~Polish: dates older than a day as a date; floor map opens the same machine detail~~ done
+1. Done: first version of all 4 tickets, grouping by machine, held updates, guidance, raw data, polish
+2. Next: one main screen; status line with totals; Problems and Floor map tabs removed
+3. Next: faulty-machine list in 3 bands with zone chips (N3, N4)
+4. Next: floor layout in line order from a layout config, linked to the list and the side panel (N1, N9)
+5. Next: list and layout side by side on very wide screens
+6. Next: tests, NOTES and README updated
 
 ### Out of scope
 

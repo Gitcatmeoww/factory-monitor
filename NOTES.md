@@ -19,6 +19,7 @@ Running log of decisions, assumptions, surprises and next steps. The plan is in 
 | 10:18 | After first load, a failed refresh keeps the last data; offline dims the screen; startup shows "Connecting…" | N5, N7: never a blank or misleading screen |
 | 10:24 | Floor map tiles open a side panel with that machine's problems, readings and guidance | N9: the map should be a way into the problem, not a dead end; it reuses the same components, so it can't disagree |
 | 10:24 | Times older than a day show the date only ("2025-09-14 03:28"), not "459 days ago" | Relative time is only useful within a shift; the mock data is from 2025 |
+| 10:35 | Moved to one main screen: faulty machines on top in 3 bands (Needs someone now, Warnings, Being handled), live floor layout below in line order | Primary goal is finding the faulty machine; three views showed the same data three times. Acknowledged is not fixed, so handled-but-still-faulty machines stay visible. The layout follows the sequential line the PM described; positions are an assumed config |
 
 ## How to run and check
 
