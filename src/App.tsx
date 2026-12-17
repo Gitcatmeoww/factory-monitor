@@ -6,6 +6,7 @@ import { Box, Flex, Heading } from "@chakra-ui/react";
 import { Floor } from "./pages/Floor";
 import { StatusBar } from "./components/StatusBar";
 import { FactoryDataProvider, useFactoryData } from "./state/FactoryData";
+import { theme } from "./theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,11 +45,11 @@ function Main({ children }: { children: React.ReactNode }) {
 
 function App() {
   return (
-    <ChakraProvider>
+    <ChakraProvider theme={theme}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <FactoryDataProvider>
-          <Box minH="100vh" bg="gray.50">
+          <Box minH="100vh" bg="bg.canvas">
             <NavBar />
             <StatusBar />
             <Main>
