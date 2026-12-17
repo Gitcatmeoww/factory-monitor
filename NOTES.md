@@ -1,0 +1,77 @@
+# Notes
+
+Running log of decisions, assumptions, surprises and next steps. The plan is in `PLAN.md`.
+
+## How to run and check
+
+```bash
+npm install
+npm run dev     # http://localhost:5173
+npm run check   # typecheck + all tests
+```
+
+Demo switches in the browser console:
+
+- `__setAlertScenario("stress" | "empty" | "default")`: 50, 0 or 6 alerts (from the starter; I made it refetch right away).
+- `__dropConnection()` / `__restoreConnection()`: simulate the live feed dropping and coming back.
+
+## Decisions
+
+1. **One data layer every page reads from** (`src/state/FactoryData.tsx`). The dashboard, problem
+   list and floor map all read the same merged, normalized data, so they can't disagree. *Gave up:*
+   pages can't pick their own fetch settings. *Fine at this size:* 14 machines, at most a few
+   hundred alerts.
+2. **Normalize at the boundary** (`src/lib/alerts.ts`). Raw alerts (REST or live) never reach a
+   component. Names and zones come from the machine and zone lists by id; bad data gets a "Data
+   issue" tag explaining what was corrected. *Why:* operators said labels didn't match the floor;
+   hiding bad alerts would be worse than flagging them, because a real fault might be behind one.
+3. **Derive, don't trust, the summary fields.** Zone health and machine counts are computed from
+   machines and open problems. `zones.json` says Painting has 4 machines, but 3 report: the card
+   shows both numbers instead of picking one silently.
+4. **Worst first, everywhere.** Sort: needs attention → critical → warning → info → newest. On a
+   bad night (50 alerts) the open criticals are still the first rows.
+5. **Acknowledged stays visible, dimmed, below unhandled.** The ticket asks for it to remain
+   distinguishable; a toggle hides it when the list is long.
+6. **Acknowledge is optimistic with rollback.** The row updates at once; if the server refuses, it
+   goes back and a toast says so. The button is disabled while pending (no double submit).
+7. **Detail expands in place** (telemetry against a normal range, plus recent events). One click
+   from "what" to "why", no page change: the PM asked for few clicks and a self-sufficient UI for
+   new operators.
+8. **Normal ranges are mine, not the data's.** The API has no thresholds, so `src/lib/telemetry.ts`
+   sets per-machine-type ranges, chosen from the mock data. In production these would come from
+   the machine spec or the backend.
+9. **Severity and health never rely on colour alone:** symbol + word + colour.
+10. **Filters live in the URL** (`/alerts?zone=welding&severity=critical`), so a zone card links
+    straight to its problems and a view can be shared.
+
+## Assumptions
+
+- "Manage" = acknowledge. Resolve or assign would need backend support.
+- One shared monitor on the floor, readable from a distance: large numbers, plain words.
+- Telemetry units: °C, mm/s, units/h, kW (inferred from the values; the types have none).
+- The live feed is healthy if a message arrived in the last 10 s (telemetry arrives every ~3 s).
+
+## Surprises in the starter, and how I handled them
+
+| Found | Handling |
+| --- | --- |
+| alt-004 sends `machine_name`, not `machineName` | Name from the machine list; tagged |
+| alt-005 timestamp is 1969-12-31 (before epoch) | "Time unknown", sorted last in its group; tagged |
+| alt-006 says "Welding Bay" for an Assembly machine | Zone from the machine's real zone; tagged |
+| Live alerts send the zone id as `zoneName` | Zone name from the zone list |
+| Painting: config 4 machines, 3 report | Counted from machines; mismatch shown on the card |
+| `zone.health` is static | Derived from machines and open problems |
+| Live telemetry can go negative | Clamped to 0, rounded for display |
+| `useFactoryWebSocket` captured the first callback forever, never disconnected | Callback via ref; disconnect when last subscriber leaves |
+| Live alerts never reach the mock server: acknowledge returns 404, refetch drops them | Kept in the client store; a 404 on a live alert = "acknowledged on this screen only" |
+| `__setAlertScenario` swapped data without telling the UI | Wrapped to refetch and clear state tied to old ids |
+| All mock timestamps are from 2025-09-14 | Shown as-is with the date; flagged as a demo artifact, not hidden |
+
+## Next
+
+- A "N new problems" chip, so the list doesn't reorder under the operator during a burst.
+- Server-side acknowledgement of live alerts (a backend change), plus who acknowledged and when.
+- Thresholds and error codes from the backend, with a short "what to check" per code for new
+  operators.
+- Group repeated alerts from the same machine during a storm.
+- End-to-end test (Playwright) for the 0 / 6 / 50 scenarios.
