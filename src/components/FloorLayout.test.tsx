@@ -43,56 +43,76 @@ function setup(props: Partial<FloorLayoutProps> = {}) {
 }
 
 describe("FloorLayout", () => {
-  it("renders zones in the given order with an arrow between each pair", () => {
+  it("renders zone bays in the given order as filter buttons", () => {
     setup();
-    const headers = screen.getAllByRole("button", { name: /^Filter list to/ });
-    expect(headers.map((h) => h.getAttribute("aria-label"))).toEqual([
+    const bays = screen.getAllByRole("button", { name: /^Filter list to/ });
+    expect(bays.map((b) => b.getAttribute("aria-label"))).toEqual([
       "Filter list to Assembly Line",
       "Filter list to Welding Bay",
       "Filter list to New Zone",
     ]);
-    const arrows = screen.getAllByTestId("flow-arrow");
-    expect(arrows).toHaveLength(2);
-    expect(arrows[0].getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("ASSEMBLY LINE")).toBeTruthy();
+    expect(screen.getByText("WELDING BAY")).toBeTruthy();
   });
 
-  it("shows the heading, legend words and zone health as symbol plus word", () => {
+  it("shows the header, assumption note, legend words and zone health", () => {
     setup();
-    expect(screen.getByRole("heading", { name: "Floor layout (live)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Floor — Live" })).toBeTruthy();
+    expect(screen.getByText("Line order and positions are assumed")).toBeTruthy();
     const legend = screen.getByRole("list", { name: "Legend" });
-    for (const word of ["Running", "Error", "Maintenance", "Idle"]) expect(legend.textContent).toContain(word);
-    expect(screen.getByText("Faulted")).toBeTruthy();
-    expect(screen.getAllByText("1/2 running")).toHaveLength(3);
+    for (const word of ["Running", "Fault", "Warning", "Maintenance", "Idle"]) expect(legend.textContent).toContain(word);
+    expect(screen.getByText("FAULTED")).toBeTruthy();
+    expect(screen.getAllByText("1/2 RUNNING")).toHaveLength(3);
+    expect(screen.getByText("SHIPPING DOCK")).toBeTruthy();
+    expect(screen.getByText("RECEIVING")).toBeTruthy();
   });
 
-  it("selects a zone on header click", () => {
-    const { onSelectZone } = setup();
+  it("selects a zone on bay click and clears it on a second click", () => {
+    const first = setup();
     fireEvent.click(screen.getByRole("button", { name: "Filter list to Welding Bay" }));
-    expect(onSelectZone).toHaveBeenCalledWith("welding");
-  });
+    expect(first.onSelectZone).toHaveBeenCalledWith("welding");
+    first.unmount();
 
-  it("clicking the selected zone clears the filter", () => {
     const { onSelectZone } = setup({ selectedZoneId: "welding" });
-    const header = screen.getByRole("button", { name: "Filter list to Welding Bay" });
-    expect(header.getAttribute("aria-pressed")).toBe("true");
+    const bay = screen.getByRole("button", { name: "Filter list to Welding Bay" });
+    expect(bay.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Filter list to Assembly Line" }).getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(header);
+    fireEvent.click(bay);
     expect(onSelectZone).toHaveBeenCalledWith(null);
   });
 
-  it("calls onSelectMachine when a machine tile is clicked", () => {
-    const { onSelectMachine } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "CNC Mill #1: Running. Show details" }));
-    expect(onSelectMachine).toHaveBeenCalledWith("m1");
+  it("selects a zone with the keyboard", () => {
+    const { onSelectZone } = setup();
+    const bay = screen.getByRole("button", { name: "Filter list to New Zone" });
+    expect(bay.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(bay, { key: " " });
+    expect(onSelectZone).toHaveBeenCalledWith("new");
   });
 
-  it("shows status word and open problem counts on the tile", () => {
+  it("calls onSelectMachine on click and on Enter", () => {
+    const { onSelectMachine } = setup();
+    const mill = screen.getByRole("button", { name: "CNC Mill #1: Running. Show details" });
+    fireEvent.click(mill);
+    expect(onSelectMachine).toHaveBeenLastCalledWith("m1");
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Robot X/ }), { key: "Enter" });
+    expect(onSelectMachine).toHaveBeenLastCalledWith("m3");
+    fireEvent.keyDown(mill, { key: "a" });
+    expect(onSelectMachine).toHaveBeenCalledTimes(2);
+  });
+
+  it("labels machines with status word and open problem count", () => {
     setup();
-    const tile = screen.getByRole("button", { name: "Spot Welder #2: Error, 3 open problems. Show details" });
-    expect(tile.textContent).toContain("Error");
-    expect(tile.textContent).toContain("1 critical, 2 warning");
-    expect(tile.getAttribute("data-critical")).toBe("true");
-    expect(screen.getByRole("button", { name: "Robot X: Idle. Show details" }).textContent).toContain("Idle");
+    const welder = screen.getByRole("button", { name: "Spot Welder #2: Fault, 3 open problems. Show details" });
+    expect(welder.getAttribute("data-status")).toBe("error");
+    expect(welder.getAttribute("data-critical")).toBe("true");
+    expect(welder.textContent).toContain("3"); // badge
+    expect(screen.getByRole("button", { name: "Robot X: Idle. Show details" }).getAttribute("data-status")).toBe("idle");
+  });
+
+  it("marks work piling up upstream of each stopped machine", () => {
+    setup();
+    expect(screen.getAllByTestId("queue-marker")).toHaveLength(1);
+    expect(screen.getByText("QUEUE")).toBeTruthy();
   });
 
   it("marks the selected machine", () => {
@@ -101,15 +121,18 @@ describe("FloorLayout", () => {
     expect(screen.getByRole("button", { name: /^CNC Mill/ }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("notes zones whose position is not configured", () => {
-    setup();
-    expect(screen.getAllByText("(position not configured)")).toHaveLength(1);
+  it("still renders auto-placed zones and wraps crowded bays", () => {
+    const many = Array.from({ length: 9 }, (_, i) => machine(`x${i}`, `Station ${i}`, "new", "running"));
+    setup({ zones: [...ZONES, { zone: zone("big", "Big Zone"), machines: many, placed: "auto" }] });
+    expect(screen.getByRole("button", { name: "Filter list to New Zone" })).toBeTruthy();
+    expect(screen.getAllByText(/AUTO-PLACED/)).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Station \d: Running/ })).toHaveLength(9);
   });
 
   it("says so when there are no zones", () => {
     setup({ zones: [] });
     expect(screen.getByText("No zones to show.")).toBeTruthy();
-    expect(screen.queryAllByTestId("flow-arrow")).toHaveLength(0);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });
 

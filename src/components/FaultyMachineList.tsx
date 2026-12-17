@@ -26,7 +26,7 @@ type RowProps = Omit<FaultyMachineListProps, "bands" | "warningLimit" | "highlig
 const EMPTY = new Set<string>();
 
 // One column template for every row, so severity, names, issues and times line up down the list.
-const COLUMNS = { base: "96px minmax(0, 1fr)", md: "104px minmax(140px, 200px) minmax(0, 1fr) 132px 84px" };
+const COLUMNS = { base: "96px minmax(0, 1fr)", md: "100px minmax(160px, 210px) minmax(0, 1fr) 112px" };
 
 /** Faulty machines in three urgency bands as an alarm table: Needs someone now, Warnings, Being handled (N3, N4). */
 export function FaultyMachineList({
@@ -229,9 +229,16 @@ function Row({
             </Text>
             {f.stopped && f.worst && !handled && <StateTag color="alarm.critical">Stopped</StateTag>}
             {isNew && <StateTag color="accent">New</StateTag>}
+            {handled && <StateTag>Acknowledged</StateTag>}
           </Flex>
           <Text as="span" display="block" fontSize="12px" color="fg.muted" noOfLines={1}>
             {zoneName(f.machine.zoneId)}
+            {summary && (
+              <Text as="span" data-testid="faulty-summary">
+                {" · "}
+                {summary}
+              </Text>
+            )}
           </Text>
         </Box>
         <Text
@@ -240,19 +247,11 @@ function Row({
           gridColumn={{ base: "1 / -1", md: "auto" }}
           fontSize="14px"
           color={handled ? "fg.muted" : "fg.secondary"}
-          noOfLines={1}
+          noOfLines={2}
           title={f.headline}
         >
           {f.headline}
         </Text>
-        <Flex display={{ base: "none", md: "flex" }} align="center" gap={2} minW={0}>
-          {summary && (
-            <Text as="span" fontSize="12px" color="fg.muted" noOfLines={1} data-testid="faulty-summary">
-              {summary}
-            </Text>
-          )}
-          {handled && <StateTag>Acknowledged</StateTag>}
-        </Flex>
         <Text
           as="span"
           display={{ base: "none", md: "block" }}
@@ -265,7 +264,7 @@ function Row({
           {f.headlineProblem ? formatTime(f.headlineProblem, now) : ""}
         </Text>
       </Box>
-      <Box w={{ base: "auto", md: "150px" }} flexShrink={0} display="flex" justifyContent="flex-end">
+      <Box w={{ base: "auto", md: "160px" }} flexShrink={0} display="flex" justifyContent="flex-end">
         {!handled && f.open.length > 0 && (
           <AcknowledgeAction name={name} open={f.open} pendingIds={pendingIds} onAcknowledge={onAcknowledge} />
         )}

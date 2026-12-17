@@ -90,7 +90,7 @@ export function Floor() {
         onRetry={data.refetchAll}
       >
         {(list) => (
-          <Grid templateColumns={{ base: "minmax(0, 1fr)", "2xl": "minmax(0, 5fr) minmax(0, 6fr)" }} gap={5} alignItems="start">
+          <Grid templateColumns={{ base: "minmax(0, 1fr)", "2xl": "minmax(0, 1fr) minmax(0, 1fr)" }} gap={5} alignItems="start">
             <Box as="section" aria-labelledby="faulty-heading" {...PANEL}>
               <Flex align="center" justify="space-between" wrap="wrap" gap={3} mb={3}>
                 <Heading id="faulty-heading" {...PANEL_TITLE}>
@@ -133,7 +133,7 @@ export function Floor() {
               />
             </Box>
 
-            <Box as="section" aria-label="Floor layout" {...PANEL}>
+            <Box as="section" aria-label="Floor layout">
               <FloorLayout
                 zones={layout}
                 openByMachine={openByMachine}
