@@ -1,197 +1,127 @@
 # Plan
 
-Status markers: ✅ built · ⏳ planned next · ✂ out of scope (see the end).
+Goal: help operators find the faulty machine fast and get it running again.
 
-## 1. Who uses this, and when
+This file mirrors the living plan doc and is updated as the plan changes. Decisions made along the
+way, with times, are logged in `NOTES.md`.
 
-One shared monitor showing the whole floor, not software on a machine. The floor is a sequential
-line: when one station stops, work piles up in front of it, so **the job is to find the faulty
-machine fast and get it running again.**
+## 1. User understanding
 
-| Person | Experience | Needs |
-| --- | --- | --- |
-| New operator | Learning on the job | Plain words, normal ranges shown, a clear next step. Must not need outside knowledge. |
-| Experienced operator | Close to an engineer | The exact numbers and the raw alert behind the summary. |
-| Shift supervisor | Starts each shift | Overall floor state and where to send people. |
+### Target users
 
-They use it at three moments, and the design has to serve all three:
+| User | Context | Main job on this screen | Tickets |
+| --- | --- | --- | --- |
+| Floor operator, new | Learning on the job | Find the faulty machine and know what to check, without outside knowledge | Active problems, Real-time |
+| Floor operator, experienced | Close to an engineer | Dig into exact readings and raw data | Active problems |
+| Shift supervisor | Starts each shift, sends people | See the floor state and where to look first | Factory overview |
+| Plant manager | Oversees the whole floor | Trust the data is current; see where trouble clusters | Real-time, Topology |
 
-1. **Start of shift** (supervisor): Is the screen live? How is the floor? Which zone first?
-2. **Incident** (operator): Which machine, how bad, why, and what do I do? Then acknowledge it.
-3. **Bad night** (everyone): 50+ alerts. The critical ones must still be on top, and the screen
-   must stay calm enough to read.
+All of them watch one shared monitor for the whole floor. The line is sequential: when one station
+stops, work piles up in front of it.
 
-## 2. The screens, in reading order
+### Needs and pain points
 
-Three views, one per job. They read from a single shared data layer, so they can't disagree.
+| ID | Need | Pain point (quoted) | Who | Source |
+| --- | --- | --- | --- | --- |
+| N1 | Know the floor's state within seconds | "I have to click around to figure out whether the floor is connected and where I should look first" | Supervisor | Factory overview |
+| N2 | Trust the numbers | "A few of the numbers and labels on our screens don't match what we see on the floor" | Supervisor | Factory overview |
+| N3 | Find critical problems fast, on a calm day or a bad one | "We had 50+ alerts and couldn't find the critical ones" | Operators | Active problems |
+| N4 | Track what is already being handled | "Acknowledge problems they're working on" | Operators | Active problems |
+| N5 | Never face a blank or broken screen without an explanation | "We were left looking at a blank page" | Operators | Active problems |
+| N6 | Trust each alert's details | "Missing information, odd dates, or a machine in the wrong area" | Operators | Active problems |
+| N7 | Know the screen is current | "The screen feels frozen. I don't know if I'm looking at current data" | Operators, plant manager | Real-time |
+| N8 | Live and loaded data agree | "Live alerts don't always look like the ones already on the screen" | Operators | Real-time |
+| N9 | See where trouble clusters | "See the floor as a map of zones and the machines inside them" | Plant manager | Topology |
+| N10 | Diagnose without outside knowledge | PM in scoping: relying on experience designs only for the experienced | New operators | Scoping |
+| N11 | See the raw data behind a summary | PM in scoping: experienced people want to dig into the raw data | Experienced operators | Scoping |
+
+### Assumptions
+
+- One shared monitor, read from a distance: large numbers, plain words.
+- "Manage" means acknowledge (someone is on it). Resolve and assign need a backend.
+- A calm day has about 10 alerts; a bad night 50 to 60 (PM in scoping).
+- Operators fix machines, not alerts, so the machine is the main unit on screen.
+- The data has no normal ranges, so we set them per machine type from the mock data.
+- Telemetry units are inferred: °C, mm/s, units/h, kW.
+- The machine list is the source of truth when it disagrees with the zone config.
+- The live feed is healthy if a message arrived in the last 10 s (telemetry comes every 3 s).
+
+## 2. Proposed solution
+
+### Screen order
+
+Top to bottom, each line answers the next question: trust, overall state, where, which machine, why.
 
 ```
-┌ Factory Monitor        Dashboard · Problems · Floor map ──────────────────┐
-│ ● Live · updated 3 s ago (09:41:07)                                       │ ← 1 Can I trust this screen?
-├───────────────────────────────────────────────────────────────────────────┤
-│ [ 2 Critical ] [ 2 Warnings ] [ 10/14 running ] [ 4 zones, 2 need help ]  │ ← 2 How bad is it, overall?
-│ Zones, worst first                                                        │
-│ ┃✖ Welding  2/3 running  1 crit 2 warn [View] ┃✖ Packaging … ┃✔ … ┃✔ …   │ ← 3 Where do I look?
-│ Needs attention now                                          All (6) →    │
-│ ⛔ Spot Welder #2 · Welding · 2 problems · 12 min ago          [Ack] ▸     │ ← 4 Which machine?
-│   └ Temp 92 °C ▲ High (normal 20–88) · events · raw data                  │ ← 5 Why? (expands in place)
-└───────────────────────────────────────────────────────────────────────────┘
+● Live · updated 3 s ago                                   ← can I trust this?       N7
+[2 Critical] [2 Warnings] [10/14 running] [2 of 4 zones]   ← how bad overall?        N1 N2
+✖ Welding  ✖ Packaging  ✔ Assembly  ✔ Painting              ← where? (click = filter) N1 N9
+⛔ Spot Welder #2 · Welding · 2 problems   [Acknowledge] ▸  ← which machine?          N3 N4
+   Temp 92 °C, high (normal 20–88) · events · raw data    ← why? (expands in place) N10 N11
 ```
 
-**Why this order.** Each line answers the question the reader asks next, and nothing below it
-makes sense until the line above is answered. Trust comes first: a stale screen is worse than none.
+Can wait (smaller, lower or one click away): healthy zones, info alerts, acknowledged problems,
+normal readings, the floor map.
 
-**What can wait** (shown smaller, lower, or one click away): healthy zones, info alerts,
-acknowledged problems, the readings of machines that are running normally, and the floor map.
+### How it maps to user needs
 
-**Problems page:** the full list with filters for severity and zone, kept in the URL so a zone card
-can link to it. **Floor map:** the spatial view, for spotting where trouble clusters.
-
-**Rules on every view:**
-- Severity and health are shown as symbol + word + colour, never colour alone.
-- Large numbers and plain words, readable from a distance.
-- Loading, error and empty states say what happened and what to do next.
-- Nothing jumps while someone is reading it.
-
-## 3. Tickets
-
-### FE-TICKET-factory-overview
-
-| Expected outcome | How | Status |
+| Need | Solution | Status |
 | --- | --- | --- |
-| Within seconds: connected? how many machines and zones? zone health | Status bar + 4 numbers + zone cards | ✅ |
-| Most urgent areas stand out first | Zones sorted faulted → degraded → healthy, then by open criticals | ✅ |
-| Zone health doesn't rely on colour alone | Symbol + word + coloured edge | ✅ |
-| Numbers shown are trustworthy | Counts and health are computed from machines and open problems, not taken from `zones.json`; disagreements are shown | ✅ |
+| N1 State within seconds | Status bar, 4 headline numbers, zones sorted worst first; health as symbol + word + colour | Built |
+| N2 Trust the numbers | Counts and health computed from machines and alerts, not the zone config; mismatches shown (Painting: config 4, 3 reporting) | Built |
+| N3 Find critical problems fast | Sorted unacknowledged, then critical, warning, info, newest; filters with counts; group by machine (50 alerts become at most 14 rows); order frozen while reading, with a "N new problems" chip | Next |
+| N4 Track what is handled | Acknowledge updates at once; acknowledged rows dimmed, tagged and kept below open ones | Built |
+| N5 No unexplained blank screen | Loading, error and empty states say what happened and what to do; data kept on screen if a refresh fails | Next |
+| N6 Trust each alert | Every alert normalized on arrival; name and zone taken from the machine list; bad data tagged "Data issue" | Built |
+| N7 Know it is current | Status bar: Live, Waiting or Offline, plus "updated N s ago" | Built |
+| N8 Live and loaded agree | REST and live alerts share one normalizer and one store; merged by id, no duplicates; list capped for long sessions | Built |
+| N9 See clusters | Floor map: a panel per zone, a tile per machine, from the same store | Built |
+| N10 No outside knowledge | Readings against normal ranges, out-of-range ones in words; one "what to check" line per alert type | Next |
+| N11 Raw data | Raw alert payload and any corrections, one click away | Next |
 
-Open questions:
-- **What first, what can wait?** See §2.
-- **Loading, unavailable, empty?**
-  - Loading: skeleton plus "Loading the factory floor…".
-  - Error: "Couldn't load…, check the connection" with a Retry button.
-  - Data stays on screen if a background refresh fails.
-  - Empty: says so and who to ask.
-- **Link a zone to its problems?** Yes. "View problems" opens `/alerts?zone=<id>`.
+### Design decisions on the ticket questions
 
-**Verify:** unit tests for zone health and counts; the Painting zone shows "config says 4, 3
-reporting".
-
-### FE-TICKET-active-problems
-
-| Expected outcome | How | Status |
+| Ticket question | Decision | Ticket |
 | --- | --- | --- |
-| What, where, how severe, worst first | Sort: unacknowledged → critical → warning → info → newest | ✅ |
-| Acknowledge; handled stays visible and distinct | Dimmed, "Acknowledged" tag, sorted below | ✅ |
-| Works with 0, ~6, 50+ | Empty state, filters with counts, grouping by machine | ✅ / ⏳ grouping |
-| Loading, error, empty say what to do next | Shared `DataState` component | ✅ |
-| Bad data handled deliberately | Normalized at the boundary, corrected from the machine list, tagged "Data issue" | ✅ |
+| What should an operator see first, and what can wait? | See Screen order | Factory overview |
+| What happens when data is loading, unavailable or empty? | Each state names what happened and the next step; a failed refresh keeps the last data | Factory overview |
+| Should a zone link to its problems? | Yes: "View problems" opens the list filtered to that zone | Factory overview |
+| What does "manage" mean? | Acknowledge (see Assumptions) | Active problems |
+| How should filtering, grouping and sorting work at volume? | Group by machine, filter by severity and zone with counts, collapse acknowledged | Active problems |
+| What if an acknowledge request fails? | Revert the row and say it is still unacknowledged; a live alert the server doesn't know stays acknowledged "on this screen only" | Active problems |
+| How do live events and REST data combine? | REST is the baseline; live merges in by id; names always from the lookup; an acknowledgement is never undone | Real-time |
+| What does the operator see when the connection drops? | Red banner "Offline, showing data from HH:MM"; nothing cleared; data dimmed; full refetch on reconnect | Real-time |
+| How to avoid distracting movement? | Freeze the list order while someone reads; numbers update in place without animation | Real-time |
+| Which visualization fits, and what does it leave out? | Grouped grid. Leaves out physical layout and line flow: the data has no positions or station order | Topology |
+| Which source wins when they disagree? | The machine list; the zone config only for names | Topology |
 
-Open questions:
-- **What does "manage" mean?** Acknowledge, meaning "someone is on it". Resolve, assign or
-  comment need backend support (✂).
-- **Filtering, grouping, sorting at volume?**
-  - ⏳ **Group by machine.** People fix machines, not alerts. 50 alerts come from at most 14
-    machines, so the list shows one row per machine with its worst severity and a count, and
-    expands to that machine's alerts.
-  - Severity and zone filters, each with a count.
-  - Acknowledged problems collapse into an "Acknowledged (N)" section at the bottom.
-- **Acknowledge fails?**
-  - The row updates at once and the button is disabled while the request is pending.
-  - If the server refuses, the row reverts and a message says the problem is still
-    unacknowledged and to retry.
-  - A live alert the server doesn't know yet (404) stays acknowledged with an "on this screen
-    only" note.
+## 3. Appendix
 
-**The novice path:** expanding a problem shows the machine's readings against normal ranges, with
-the out-of-range ones called out in words ("Temperature high: 92 °C, normal 20–88"), plus recent
-events. ⏳ A one-line "what to check" per alert type.
+### Starter data issues
 
-**The expert path:** the exact values with units. ⏳ A "Raw data" disclosure showing the original
-alert payload and any corrections made to it.
-
-**Verify:** component tests for the list, acknowledge rollback and empty states; a manual pass
-with each of the 3 scenarios.
-
-### FE-TICKET-realtime-awareness
-
-| Expected outcome | How | Status |
+| Finding | Need | Handling |
 | --- | --- | --- |
-| New alerts and status changes without reload | WebSocket merged into the shared store; REST refetched every 30 s | ✅ |
-| Live data matches REST (fields, labels, no duplicates) | Both go through the same normalizer; merged by id | ✅ |
-| Operators can tell how fresh the data is | Status bar: Live / Waiting / Offline + "updated N s ago (clock)" | ✅ |
-| Stays correct over a long session | Live list capped at 200, dropping acknowledged and info first; socket disconnects on unmount; timers cleaned up | ✅ / ⏳ test for the cap |
+| alt-004 sends `machine_name`, not `machineName` | N6 | Name from the machine list; tagged |
+| alt-005 timestamp is 1969 | N6 | "Time unknown", sorted last in its group; tagged |
+| alt-006 lists an Assembly machine under Welding Bay | N6 | Zone from the machine's real zone; tagged |
+| Painting config says 4 machines, 3 report | N2 | Counted from machines; both numbers shown |
+| Zone health is a fixed field | N2 | Derived from machines and open problems |
+| Live alerts send the zone id as the zone name | N8 | Zone name from the zone list |
+| Live alerts unknown to the server (acknowledge 404) | N8 | Kept on screen; "acknowledged on this screen only" |
+| WebSocket hook never disconnects, keeps a stale callback | N7, N8 | Fixed; disconnects with the last subscriber |
+| Live telemetry can go negative | N2 | Clamped to 0, rounded, units shown |
 
-Open questions:
-- **How do live and REST combine?**
-  - REST is the baseline.
-  - Live alerts merge in by id and survive a refetch.
-  - Names always come from the machine and zone lists, because the live feed sends zone ids as
-    names.
-  - An acknowledgement is never undone by a merge.
-- **Connection drops?**
-  - A red banner: "Offline, showing data from HH:MM".
-  - Nothing is cleared.
-  - On reconnect, everything is refetched.
-  - ⏳ The data dims while offline.
-- **Avoid distracting movement?**
-  - ⏳ While someone is reading the list, its order is frozen. New problems show as a
-    "3 new problems · Show" chip. A new critical briefly highlights its zone.
-  - Telemetry numbers update in place, without animation.
+### Build order
 
-**Verify:** provider tests for merge, dedupe, rollback and telemetry; a manual drop and restore
-with `__dropConnection()` and `__restoreConnection()`.
+Cut from the bottom if time runs short.
 
-### FE-TICKET-topology (stretch)
+1. Calm updates: frozen order and "N new problems" chip (N3)
+2. Group by machine; collapse acknowledged (N3)
+3. Keep data on screen when a refresh fails; dim it while offline (N5, N7)
+4. Raw data view (N11)
+5. "What to check" per alert type (N10)
 
-| Expected outcome | How | Status |
-| --- | --- | --- |
-| Zones and their machines | One panel per zone, one tile per machine (symbol + word + open count) | ✅ |
-| Health at a glance | Zone badge + coloured tile edges | ✅ |
-| Adapts when zones or machines are added | Grid built from the data, nothing hard-coded | ✅ |
-| Agrees with the rest | Same shared store as the other views | ✅ |
+### Out of scope
 
-Open questions:
-- **Which visualization, and what does it leave out?**
-  - It's a grouped grid, because the data has zones and machines but no positions and no links
-    between stations.
-  - It leaves out the physical layout and the flow of work down the line, which matter because
-    the line is sequential.
-  - With station order from the backend, the next version would be a flow diagram showing where
-    work is piling up.
-- **Which source wins when they disagree?** The machine list. Zone membership and counts come
-  from the machines; `zones.json` is used for zone names only, and a count mismatch is shown, not
-  hidden.
-
-## 4. Data I don't trust as-is (found in the starter)
-
-| Problem | Handling |
-| --- | --- |
-| alt-004 uses `machine_name`, with no `machineName` | Name from the machine list; tagged |
-| alt-005 timestamp is 1969 (before the epoch) | "Time unknown", sorted last in its group; tagged |
-| alt-006: zone "Welding Bay" for an assembly machine | Zone from the machine's real zone; tagged |
-| Live alerts send the zone id as `zoneName` | Zone name from the zone list |
-| Painting zone says 4 machines, has 3 | Counted from machines; the mismatch is shown |
-| Zone health is a static field | Derived from machine status + open problems |
-| Telemetry can go negative and isn't rounded | Clamped to 0, rounded for display, units shown |
-| Live alerts can't be acknowledged (404) and vanish on refetch | Kept on the client; "on this screen only" |
-| WebSocket hook never disconnects and keeps a stale callback | Callback through a ref; disconnects when the last subscriber leaves |
-| `__setAlertScenario` doesn't tell the UI | Wrapped to refetch and clear state tied to the old ids |
-
-## 5. Build order from here
-
-1. ⏳ Calm movement: frozen order + "N new" chip. This is the only ticket outcome not yet met.
-2. ⏳ Group problems by machine; collapse acknowledged problems.
-3. ⏳ Raw data disclosure (expert path); dim data while offline; test for the long-session cap.
-4. ⏳ "What to check" per alert type (novice path). Lily offered hypothetical error codes.
-5. Polish: the critical count gets the most weight; dates older than a day show as a clock date.
-
-Cut from the bottom up if time runs short.
-
-## 6. Out of scope (✂)
-
-- Resolve, assign or comment on problems, and who acknowledged. Needs backend and auth.
-- Alert history and trends over time. The API returns only current alerts and has no history.
-- Thresholds from the backend. The ranges here are demo assumptions per machine type.
-- A physical floor layout or station flow. No position or sequence data.
-- Sound or desktop notifications.
-- Login and roles.
+Resolve, assign and who-acknowledged (need a backend and login); alert history and trends;
+thresholds from the backend; physical floor layout; sound alerts.

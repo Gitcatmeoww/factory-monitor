@@ -1,6 +1,17 @@
 # Notes
 
-Running log of decisions, assumptions, surprises and next steps. The plan is in `PLAN.md`.
+Running log of decisions, assumptions, surprises and next steps. The plan is in `PLAN.md`
+(needs N1–N11 are defined there).
+
+## Log
+
+| Time | What happened | Why |
+| --- | --- | --- |
+| 09:33 | Read the tickets and audited the starter's data and code before designing | The tickets hint at planted data problems ("odd dates", "wrong area"); finding them first shaped the data layer |
+| 09:36 | Built a first slice of all four tickets on one shared data layer | Get a runnable baseline early, then iterate on the experience |
+| 09:49 | Paused building to rework the design; rewrote the plan around the tickets | The PM stressed UX and product thinking; the first plan listed features but didn't map them to ticket asks |
+| 10:15 | Restructured the plan as user understanding → needs (N1–N11) → solution mapped to needs | Every design choice should trace to a user need or a ticket quote |
+| 10:15 | Made "group by machine" and "freeze order while reading" the next priorities | N3: 50+ alerts come from at most 14 machines, and operators fix machines; the realtime ticket asks to avoid distracting movement |
 
 ## How to run and check
 
