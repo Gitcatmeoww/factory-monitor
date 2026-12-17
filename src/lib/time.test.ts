@@ -77,10 +77,8 @@ describe("formatProblemTime", () => {
     expect(formatProblemTime(problemAt(NOW - DAY), NOW)).toBe("1 day ago · 10:30:00");
   });
 
-  it("includes the date for problems older than 24h", () => {
-    const now = local(2025, 9, 17, 12, 0, 0);
-    expect(formatProblemTime(problemAt(local(2025, 9, 14, 10, 25, 0)), now)).toBe(
-      "3 days ago · 2025-09-14 10:25",
-    );
+  it("shows only the date for problems older than 24h (no '459 days ago')", () => {
+    const now = local(2026, 12, 17, 12, 0, 0);
+    expect(formatProblemTime(problemAt(local(2025, 9, 14, 10, 25, 0)), now)).toBe("2025-09-14 10:25");
   });
 });

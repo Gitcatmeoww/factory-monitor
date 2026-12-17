@@ -1,7 +1,7 @@
 import { Box, Heading, List, ListItem, SimpleGrid, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { outOfRange, readingsFor } from "../lib/telemetry";
-import { formatAgo, formatClock } from "../lib/time";
+import { formatClock, formatWhen } from "../lib/time";
 import { useEvents } from "../hooks/useEvents";
 import { useFactoryData } from "../state/FactoryData";
 import { ReadingsTable } from "./ReadingsTable";
@@ -26,7 +26,7 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
     .slice(0, 5);
 
   return (
-    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+    <SimpleGrid minChildWidth="340px" spacing={6}>
       <Box>
         <Heading size="sm" mb={1}>
           {machine.name} — {STATUS_TEXT[machine.status]}
@@ -51,7 +51,7 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
           {recent.map((e) => (
             <ListItem key={e.id} fontSize="sm">
               <Text as="span" color="gray.600">
-                {formatAgo(Date.parse(e.timestamp), now)}:{" "}
+                {formatWhen(Date.parse(e.timestamp), now)}:{" "}
               </Text>
               {e.message}
             </ListItem>

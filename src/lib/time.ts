@@ -32,8 +32,15 @@ export function formatAgo(ms: number, now: number): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
+/**
+ * Within a day (a shift): "12 min ago · 10:25:03". Older: the date only, because "459 days ago"
+ * tells an operator nothing useful.
+ */
+export function formatWhen(ms: number, now: number): string {
+  if (now - ms > DAY) return formatDateTime(ms);
+  return `${formatAgo(ms, now)} · ${formatClock(ms)}`;
+}
+
 export function formatProblemTime(p: Problem, now: number): string {
-  if (p.time === null) return "Time unknown";
-  const when = now - p.time > DAY ? formatDateTime(p.time) : formatClock(p.time);
-  return `${formatAgo(p.time, now)} · ${when}`;
+  return p.time === null ? "Time unknown" : formatWhen(p.time, now);
 }
