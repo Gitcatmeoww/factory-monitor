@@ -1,5 +1,4 @@
 import {
-  Box,
   Drawer,
   DrawerBody,
   DrawerCloseButton,
@@ -17,7 +16,7 @@ import { useFactoryData, useNow } from "../state/FactoryData";
 import { GroupDetail } from "./GroupDetail";
 import { MachineDetail, MachineStatusPill } from "./MachineDetail";
 import { ProblemList } from "./ProblemList";
-import { SectionLabel } from "./SectionLabel";
+import { PanelSection, SectionLabel } from "./SectionLabel";
 
 /**
  * One machine, everything an operator needs to act: its problems (acknowledge here), live
@@ -51,10 +50,10 @@ export function MachinePanel({ machineId, onClose }: { machineId: string | null;
             {machine && <MachineStatusPill status={machine.status} />}
           </Flex>
         </DrawerHeader>
-        <DrawerBody px={5} py={4}>
+        <DrawerBody px={4} py={4} bg="bg.canvas">
           {machine && (
-            <Stack spacing={6}>
-              <Box as="section">
+            <Stack spacing={4}>
+              <PanelSection>
                 <SectionLabel count={problems.length}>Problems</SectionLabel>
                 {problems.length > 0 ? (
                   <ProblemList
@@ -69,7 +68,7 @@ export function MachinePanel({ machineId, onClose }: { machineId: string | null;
                     <span aria-hidden="true">✓ </span>No problems reported for this machine.
                   </Text>
                 )}
-              </Box>
+              </PanelSection>
               {group ? <GroupDetail group={group} now={now} /> : <MachineDetail machineId={machine.id} now={now} />}
             </Stack>
           )}

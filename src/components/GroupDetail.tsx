@@ -1,7 +1,6 @@
-import { Box } from "@chakra-ui/react";
 import type { MachineGroup } from "../lib/groups";
 import { MachineDetail } from "./MachineDetail";
-import { SectionLabel } from "./SectionLabel";
+import { PanelSection, SectionLabel } from "./SectionLabel";
 import { WhatToCheck } from "./WhatToCheck";
 
 /**
@@ -14,10 +13,10 @@ export function GroupDetail({ group, now }: { group: MachineGroup; now: number }
   return (
     <MachineDetail machineId={group.machineId} now={now}>
       {worst && (
-        <Box as="section">
+        <PanelSection>
           <SectionLabel>What to check</SectionLabel>
           <WhatToCheck problem={worst} />
-        </Box>
+        </PanelSection>
       )}
     </MachineDetail>
   );

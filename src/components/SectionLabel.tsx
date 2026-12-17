@@ -1,4 +1,4 @@
-import { Flex, Text, type FlexProps } from "@chakra-ui/react";
+import { Box, Flex, Text, type BoxProps, type FlexProps } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 /**
@@ -56,5 +56,27 @@ export function StateTag({ children, color = "fg.muted", ...rest }: { children: 
     >
       {children}
     </Flex>
+  );
+}
+
+/**
+ * One card per panel section (Problems, Live readings, What to check, Recent events), so each
+ * reads as its own block on the darker drawer background instead of one long scroll of text.
+ */
+export function PanelSection({ children, ...rest }: { children: ReactNode } & BoxProps) {
+  return (
+    <Box
+      as="section"
+      bg="bg.panel"
+      border="1px solid"
+      borderColor="border.subtle"
+      borderRadius="8px"
+      px={4}
+      pt={3}
+      pb={4}
+      {...rest}
+    >
+      {children}
+    </Box>
   );
 }

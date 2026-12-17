@@ -6,11 +6,11 @@ import { useEvents } from "../hooks/useEvents";
 import { useFactoryData } from "../state/FactoryData";
 import type { Machine } from "../types";
 import { ReadingGauges } from "./ReadingGauges";
-import { SectionLabel } from "./SectionLabel";
+import { PanelSection, SectionLabel } from "./SectionLabel";
 
 // Running is normal, so it stays grey; only abnormal states get colour.
 const STATUS_STYLE: Record<Machine["status"], { label: string; color: string; bg: string }> = {
-  running: { label: "Running", color: "fg.secondary", bg: "bg.raised" },
+  running: { label: "Running", color: "state.ok", bg: "bg.raised" },
   idle: { label: "Idle", color: "state.idle", bg: "bg.raised" },
   error: { label: "Stopped (error)", color: "alarm.critical", bg: "alarm.criticalBg" },
   maintenance: { label: "In maintenance", color: "state.maintenance", bg: "state.maintenanceBg" },
@@ -66,8 +66,8 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
     .slice(0, 5);
 
   return (
-    <Stack spacing={6}>
-      <Box as="section">
+    <Stack spacing={4}>
+      <PanelSection>
         <SectionLabel
           aside={
             <Text as="span" fontSize="11px" color="fg.muted" sx={{ fontVariantNumeric: "tabular-nums" }}>
@@ -83,9 +83,9 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
             : `${flagged.length} reading${flagged.length > 1 ? "s" : ""} out of normal range: ${flagged.map((r) => r.label.toLowerCase()).join(", ")}.`}
         </Text>
         <ReadingGauges readings={readings} />
-      </Box>
+      </PanelSection>
       {children}
-      <Box as="section">
+      <PanelSection>
         <SectionLabel>Recent events</SectionLabel>
         {events.isLoading && <Text {...mutedSmall}>Loading events…</Text>}
         {events.isError && <Text {...mutedSmall}>Couldn't load events.</Text>}
@@ -119,7 +119,7 @@ export function MachineDetail({ machineId, now, children }: { machineId: string;
             ))}
           </Box>
         )}
-      </Box>
+      </PanelSection>
     </Stack>
   );
 }

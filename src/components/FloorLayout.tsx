@@ -20,16 +20,19 @@ export interface FloorLayoutProps {
   onSelectMachine: (machineId: string) => void;
 }
 
-/** Colour token per status. Grey for normal states; colour only for abnormal ones (ISA-101). */
+/**
+ * Status lamp colour per state. Running gets a small green lamp so novice operators get the "OK" they
+ * expect; the machine drawing itself stays grey, so red and amber remain the loudest things on screen.
+ */
 export const MACHINE_LOOK: Record<Machine["status"], { word: string; token: string }> = {
-  running: { word: "Running", token: "fg.muted" },
+  running: { word: "Running", token: "state.ok" },
   error: { word: "Fault", token: "alarm.critical" },
   maintenance: { word: "Maintenance", token: "state.maintenance" },
   idle: { word: "Idle", token: "state.idle" },
 };
 
 const LEGEND: { word: string; token: string; hollow?: boolean }[] = [
-  { word: "Running", token: "fg.muted" },
+  { word: "Running", token: "state.ok" },
   { word: "Fault", token: "alarm.critical" },
   { word: "Warning", token: "alarm.warning" },
   { word: "Maintenance", token: "state.maintenance" },
@@ -514,7 +517,7 @@ function MachineNode({
         <MachineGlyph type={machine.type} size={GLYPH} stroke={cv(outline)} fill={cv(faulted ? "alarm.criticalBg" : "equip.normalFill")} />
       </g>
 
-      {/* Status lamp: filled grey when running, coloured when abnormal, hollow when idle. */}
+      {/* Status lamp: green when running, coloured when abnormal, hollow when idle. */}
       <circle
         cx={lampX}
         cy={lampY}
