@@ -14,7 +14,7 @@ const CONNECTION: Record<ConnectionState, { text: string; color: string; pulse: 
 function Kpi({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
   return (
     <Box px={4} borderLeft="1px solid" borderColor="border.subtle" minW="92px">
-      <Text fontSize="10px" letterSpacing="0.08em" textTransform="uppercase" color="fg.muted" fontWeight={600}>
+      <Text fontSize="11px" letterSpacing="0.08em" textTransform="uppercase" color="fg.muted" fontWeight={600}>
         {label}
       </Text>
       <Text fontSize="22px" lineHeight="28px" fontWeight={600} color={tone ?? "fg.primary"}>
@@ -90,7 +90,7 @@ export function StatusBar() {
           <Kpi label="Stopped" value={stopped} tone={stopped ? "alarm.critical" : "fg.muted"} />
           <Kpi label="Running" value={machines.length ? `${running}/${machines.length}` : "–"} />
           <Box px={4} borderLeft="1px solid" borderColor="border.subtle" textAlign="right">
-            <Text fontSize="10px" letterSpacing="0.08em" textTransform="uppercase" color="fg.muted" fontWeight={600}>
+            <Text fontSize="11px" letterSpacing="0.08em" textTransform="uppercase" color="fg.muted" fontWeight={600}>
               Last update
             </Text>
             <Text fontSize="13px" color="fg.secondary" lineHeight="28px">

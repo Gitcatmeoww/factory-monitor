@@ -348,7 +348,7 @@ function DoorLabel({ x, y, text }: { x: number; y: number; text: string }) {
       textAnchor="middle"
       dominantBaseline="central"
       aria-hidden="true"
-      style={{ fill: cv("fg.muted"), fontSize: 9, letterSpacing: "0.14em", fontWeight: 600 }}
+      style={{ fill: cv("fg.muted"), fontSize: 11, letterSpacing: "0.14em", fontWeight: 600 }}
     >
       {text}
     </text>
@@ -395,17 +395,17 @@ function Bay({
       )}
       <text x={tx} y={WALL_TOP + 24} aria-hidden="true" style={{ fill: cv("fg.secondary"), fontSize: 11, fontWeight: 700, letterSpacing: "0.1em" }}>
         {truncate(zone.name.toUpperCase(), maxChars)}
-        {placed === "auto" && <tspan style={{ fill: cv("fg.muted"), fontWeight: 500, fontSize: 9 }}>{"  · AUTO-PLACED"}</tspan>}
+        {placed === "auto" && <tspan style={{ fill: cv("fg.muted"), fontWeight: 500, fontSize: 11 }}>{"  · AUTO-PLACED"}</tspan>}
       </text>
       <g aria-hidden="true">
         {mark && <rect x={tx} y={WALL_TOP + 34} width={7} height={7} rx={1} style={{ fill: cv(mark.token) }} />}
-        <text x={mark ? tx + 12 : tx} y={WALL_TOP + 41} style={{ fontSize: 10, letterSpacing: "0.06em", fill: cv("fg.muted") }}>
+        <text x={mark ? tx + 12 : tx} y={WALL_TOP + 41} style={{ fontSize: 11, letterSpacing: "0.06em", fill: cv("fg.secondary") }}>
           {mark && <tspan style={{ fill: cv(mark.token), fontWeight: 700 }}>{`${mark.word}  `}</tspan>}
           {`${zone.running}/${zone.machineCount} RUNNING`}
         </text>
       </g>
       {machines.length === 0 && (
-        <text x={x + w / 2} y={WALL_TOP + HEADER_H + 10} textAnchor="middle" aria-hidden="true" style={{ fill: cv("fg.muted"), fontSize: 10 }}>
+        <text x={x + w / 2} y={WALL_TOP + HEADER_H + 10} textAnchor="middle" aria-hidden="true" style={{ fill: cv("fg.muted"), fontSize: 12 }}>
           No machines reported
         </text>
       )}
@@ -444,7 +444,7 @@ function QueueMarker({ x, convY, labelSide }: { x: number; convY: number; labelS
         y={convY + labelSide * (CONV_H / 2 + 10)}
         textAnchor="middle"
         dominantBaseline="central"
-        style={{ fill: cv("alarm.warning"), fontSize: 8, fontWeight: 700, letterSpacing: "0.12em" }}
+        style={{ fill: cv("alarm.warning"), fontSize: 10, fontWeight: 700, letterSpacing: "0.12em" }}
       >
         QUEUE
       </text>

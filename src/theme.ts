@@ -23,11 +23,11 @@ export const theme = extendTheme({
       "border.subtle": "#252e38",
       "border.strong": "#36414d",
       // Text
-      "fg.primary": "#e6edf3",
-      "fg.secondary": "#9aa6b2",
-      "fg.muted": "#6b7682",
+      "fg.primary": "#f0f4f8",
+      "fg.secondary": "#c9d1d9",
+      "fg.muted": "#a3aeb9",
       // Normal equipment (deliberately grey)
-      "equip.normal": "#5b6672",
+      "equip.normal": "#8b96a2",
       "equip.normalFill": "#1f2730",
       // Abnormal states: the only saturated colours on screen
       "alarm.critical": "#ff5f56",
@@ -38,7 +38,7 @@ export const theme = extendTheme({
       "alarm.infoBg": "rgba(88, 166, 255, 0.10)",
       "state.maintenance": "#a5b4fc",
       "state.maintenanceBg": "rgba(165, 180, 252, 0.10)",
-      "state.idle": "#8b949e",
+      "state.idle": "#a3aeb9",
       "state.ok": "#3fb950", // used only for the "Live" indicator
       "accent": "#58a6ff", // selection and focus
     },
