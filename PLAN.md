@@ -36,6 +36,7 @@ Grouped by what the user is trying to do. IDs are referenced in the solution.
 | N1 | Know the floor's state within seconds | "I have to click around to figure out whether the floor is connected and where I should look first" | Supervisor | Factory overview |
 | N2 | Trust the numbers | "A few of the numbers and labels on our screens don't match what we see on the floor" | Supervisor | Factory overview |
 | N9 | See where trouble clusters | "See the floor as a map of zones and the machines inside them" | Plant manager | Topology |
+| N12 | See how the shift went, not just now | Added from review: the plant manager wants an overview of running status over time | Plant manager | Our design |
 
 #### B. Find and handle problems
 
@@ -116,6 +117,7 @@ planned maintenance, readings, recent events, raw data.
 | N9 See clusters | Live floor layout in line order (Assembly → Welding → Painting → Packaging) with flow arrows; a stopped station stands out; clicking a zone filters the list | Built |
 | N10 No outside knowledge | Side panel: readings against normal ranges, out-of-range ones in words; "what to check" steps and a safety line per alert type | Built |
 | N11 Raw data | Raw alert payload and any corrections, on each problem in the side panel | Built |
+| N12 How the shift went | Shift history tab: availability, stops, alerts; machine state timeline; alerts per hour, all derived from events and alerts. No OEE, since the API lacks planned time, cycle time and scrap counts | Built |
 
 ### Design decisions
 

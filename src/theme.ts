@@ -39,7 +39,7 @@ export const theme = extendTheme({
       "state.maintenance": "#a5b4fc",
       "state.maintenanceBg": "rgba(165, 180, 252, 0.10)",
       "state.idle": "#a3aeb9",
-      "state.ok": "#3fb950", // used only for the "Live" indicator
+      "state.ok": "#3fb950", // running: Live indicator, status lamps, history timeline
       "accent": "#58a6ff", // selection and focus
     },
   },
