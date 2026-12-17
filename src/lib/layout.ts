@@ -61,3 +61,8 @@ export function layoutFloor(
   }
   return result;
 }
+
+/** Short zone code shown on both the floor plan and the list filters ("01", "02", …), in line order. */
+export function zoneCode(index: number): string {
+  return String(index + 1).padStart(2, "0");
+}

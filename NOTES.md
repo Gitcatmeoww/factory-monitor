@@ -25,6 +25,7 @@ Running log of decisions, assumptions, surprises and next steps. The plan is in 
 | 10:58 | Raised text contrast: muted grey 3.7:1 to 7.7:1, secondary 7.0:1 to 11.2:1 on panels; smallest text 11px | Feedback: grey on black was hard to read. Grey-is-normal must not mean low contrast; all text now clears WCAG AA (4.5:1) with room to spare for a wall screen seen from a distance |
 | 11:03 | Live readings shown as range gauges instead of a table: grey normal band, marker at the current value, overshoot tinted red/amber; value, range ends and High/Low stay as text | Feedback: numbers alone made people compare value to range in their head. The gauge shows how far out and which way at a glance; screen readers get the same as a sentence (role meter) |
 | 11:06 | Running machines get a small green status lamp (machine drawing stays grey); each machine-panel section is its own card | Feedback: operators expect green for "running OK". Kept it to the lamp so 10 green machines don't drown out 2 red ones, a deliberate departure from strict ISA-101 grey. Cards make Problems / Readings / What to check / Events easy to tell apart |
+| 11:09 | Zones told apart by zone codes 01–04 (same on the floor and the list chips), a header strip per bay, alternating floor shade and solid bay walls; a red edge on a faulted bay header | Feedback: bays blurred together. Did not give zones their own colours, because red/amber/green/blue already mean status; numbers and structure separate zones without competing with alarms |
 
 ## How to run and check
 

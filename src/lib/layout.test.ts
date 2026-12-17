@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FloorLayoutConfig } from "../config/floorLayout";
 import type { Machine } from "../types";
 import { layoutFloor, UNASSIGNED_ZONE_ID } from "./layout";
+import { zoneCode } from "./layout";
 import type { ZoneSummary } from "./model";
 
 function zone(id: string, name = id): ZoneSummary {
@@ -69,5 +70,13 @@ describe("layoutFloor", () => {
 
   it("returns nothing for no data", () => {
     expect(layoutFloor([], [], config)).toEqual([]);
+  });
+});
+
+describe("zoneCode", () => {
+  it("numbers zones from 01 in line order", () => {
+    expect(zoneCode(0)).toBe("01");
+    expect(zoneCode(3)).toBe("04");
+    expect(zoneCode(11)).toBe("12");
   });
 });

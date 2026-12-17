@@ -9,7 +9,7 @@ import { MachinePanel } from "../components/MachinePanel";
 import { NewProblemsChip } from "../components/NewProblemsChip";
 import { useHoldNew } from "../hooks/useHoldNew";
 import { bandMachines, countByZone, type Bands } from "../lib/bands";
-import { layoutFloor } from "../lib/layout";
+import { layoutFloor, zoneCode } from "../lib/layout";
 import type { Problem, Severity } from "../lib/model";
 import { formatProblemTime } from "../lib/time";
 import { isReady, useFactoryData, useNow } from "../state/FactoryData";
@@ -105,6 +105,7 @@ export function Floor() {
                   </Button>
                 </WrapItem>
                 {layout
+                  .map((z, i) => ({ ...z, code: zoneCode(i) }))
                   .filter((z) => (zoneCounts.get(z.zone.id) ?? 0) > 0 || z.zone.id === zoneId)
                   .map((z) => (
                     <WrapItem key={z.zone.id}>
@@ -115,6 +116,9 @@ export function Floor() {
                         aria-pressed={zoneId === z.zone.id}
                         onClick={() => setParam("zone", zoneId === z.zone.id ? null : z.zone.id)}
                       >
+                        <Box as="span" fontFamily="mono" color="fg.muted" mr={1.5} aria-hidden="true">
+                          {z.code}
+                        </Box>
                         {z.zone.name} ({zoneCounts.get(z.zone.id) ?? 0})
                       </Button>
                     </WrapItem>

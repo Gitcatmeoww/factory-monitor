@@ -1,6 +1,6 @@
 import { Box, Flex, Heading, HStack, Text } from "@chakra-ui/react";
 import { useId, type KeyboardEvent } from "react";
-import type { LayoutZone } from "../lib/layout";
+import { zoneCode, type LayoutZone } from "../lib/layout";
 import type { Machine } from "../types";
 import { MachineGlyph } from "./MachineGlyph";
 
@@ -291,6 +291,7 @@ function FloorPlan({
         <Bay
           key={bay.lz.zone.id}
           bay={bay}
+          index={i}
           first={i === 0}
           wallBottom={wallBottom}
           selected={bay.lz.zone.id === selectedZoneId}
@@ -367,12 +368,14 @@ const HEALTH_MARK: Record<LayoutZone["zone"]["health"], { word: string; token: s
 
 function Bay({
   bay: { lz, x, w, machines },
+  index,
   first,
   wallBottom,
   selected,
   onToggle,
 }: {
   bay: PlacedBay;
+  index: number;
   first: boolean;
   wallBottom: number;
   selected: boolean;
@@ -380,16 +383,37 @@ function Bay({
 }) {
   const { zone, placed } = lz;
   const mark = HEALTH_MARK[zone.health];
-  const tx = x + 14;
-  const maxChars = Math.floor((w - 28) / 7.4);
+  const tx = x + 44; // room for the zone code
+  const maxChars = Math.floor((w - 58) / 7.4);
+  const headerH = HEADER_H - 14;
   return (
     <g data-zone-id={zone.id}>
+      {/* Alternating floor shade and a header strip, so neighbouring bays read as separate areas. */}
+      <rect
+        x={x}
+        y={WALL_TOP}
+        width={w}
+        height={wallBottom - WALL_TOP}
+        aria-hidden="true"
+        style={{ fill: cv("fg.primary"), opacity: index % 2 === 0 ? 0.035 : 0 }}
+      />
+      <rect x={x + 2} y={WALL_TOP + 2} width={w - 4} height={headerH} aria-hidden="true" style={{ fill: cv("bg.raised"), opacity: 0.9 }} />
+      <path d={`M${x + 2} ${WALL_TOP + 2 + headerH}H${x + w - 2}`} aria-hidden="true" style={{ stroke: cv("border.strong"), strokeWidth: 1 }} />
+      {mark && <rect x={x + 2} y={WALL_TOP + 2} width={3} height={headerH} aria-hidden="true" style={{ fill: cv(mark.token) }} />}
+      <text
+        x={x + 14}
+        y={WALL_TOP + 33}
+        aria-hidden="true"
+        style={{ fill: cv("fg.muted"), fontSize: 20, fontWeight: 600, fontFamily: "var(--chakra-fonts-mono)" }}
+      >
+        {zoneCode(index)}
+      </text>
       {!first && (
         <>
           <path
-            d={`M${x} ${WALL_TOP + 4}V${wallBottom - 4}`}
+            d={`M${x} ${WALL_TOP}V${wallBottom}`}
             aria-hidden="true"
-            style={{ stroke: cv("fg.muted"), strokeWidth: 1.2, strokeDasharray: "10 6", opacity: 0.45 }}
+            style={{ stroke: cv("border.strong"), strokeWidth: 2 }}
           />
           {/* Structural columns where bays meet the walls. */}
           {[WALL_TOP + 8, wallBottom - 16].map((cy) => (
@@ -397,13 +421,13 @@ function Bay({
           ))}
         </>
       )}
-      <text x={tx} y={WALL_TOP + 24} aria-hidden="true" style={{ fill: cv("fg.secondary"), fontSize: 11, fontWeight: 700, letterSpacing: "0.1em" }}>
+      <text x={tx} y={WALL_TOP + 22} aria-hidden="true" style={{ fill: cv("fg.primary"), fontSize: 12, fontWeight: 700, letterSpacing: "0.1em" }}>
         {truncate(zone.name.toUpperCase(), maxChars)}
         {placed === "auto" && <tspan style={{ fill: cv("fg.muted"), fontWeight: 500, fontSize: 11 }}>{"  · AUTO-PLACED"}</tspan>}
       </text>
       <g aria-hidden="true">
-        {mark && <rect x={tx} y={WALL_TOP + 34} width={7} height={7} rx={1} style={{ fill: cv(mark.token) }} />}
-        <text x={mark ? tx + 12 : tx} y={WALL_TOP + 41} style={{ fontSize: 11, letterSpacing: "0.06em", fill: cv("fg.secondary") }}>
+        {mark && <rect x={tx} y={WALL_TOP + 31} width={7} height={7} rx={1} style={{ fill: cv(mark.token) }} />}
+        <text x={mark ? tx + 12 : tx} y={WALL_TOP + 38} style={{ fontSize: 11, letterSpacing: "0.06em", fill: cv("fg.secondary") }}>
           {mark && <tspan style={{ fill: cv(mark.token), fontWeight: 700 }}>{`${mark.word}  `}</tspan>}
           {`${zone.running}/${zone.machineCount} RUNNING`}
         </text>
