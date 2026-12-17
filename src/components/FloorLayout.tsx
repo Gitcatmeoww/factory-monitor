@@ -280,8 +280,8 @@ function FloorPlan({
       <path d={wall} style={{ fill: "none", stroke: cv("bg.canvas"), strokeWidth: 2.5 }} />
 
       {/* Doors and outside apron labels. */}
-      <DoorLabel x={x0 / 2} y={convY} text="RECEIVING" />
-      <DoorLabel x={x1 + OUTSIDE / 2} y={convY} text="SHIPPING DOCK" />
+      <DoorLabel x={x0 / 2} y={convY - CONV_H / 2 - 10} text="RECEIVING" />
+      <DoorLabel x={x1 + OUTSIDE / 2} y={convY - CONV_H / 2 - 10} text="SHIPPING DOCK" />
       {[-1, 1].map((s) => (
         <rect key={s} x={x1 + 4} y={convY + s * (DOOR + 2) - (s < 0 ? 6 : 0)} width={10} height={6} style={{ fill: cv("border.strong") }} />
       ))}
@@ -342,13 +342,14 @@ function FloorPlan({
   );
 }
 
+/** Vertical label outside a door; starts just above the belt and reads upward, so the belt never covers it. */
 function DoorLabel({ x, y, text }: { x: number; y: number; text: string }) {
   return (
     <text
       x={x}
       y={y}
       transform={`rotate(-90 ${x} ${y})`}
-      textAnchor="middle"
+      textAnchor="start"
       dominantBaseline="central"
       aria-hidden="true"
       style={{ fill: cv("fg.muted"), fontSize: 11, letterSpacing: "0.14em", fontWeight: 600 }}
