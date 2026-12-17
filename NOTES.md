@@ -16,9 +16,9 @@ Running log of decisions, assumptions, surprises and next steps. The plan is in 
 | 10:18 | New problems are held behind a chip ("27 new problems (4 critical) · Show") instead of reordering the list | Realtime ticket: avoid distracting movement. Trade-off: a new critical waits for one click. Mitigations: the chip turns red and counts criticals, and the headline numbers and zone cards update immediately. If nothing is on screen, new problems appear directly |
 | 10:18 | Added hypothetical error codes with 2–3 "what to check" steps and a safety line | N10: new operators shouldn't need outside knowledge. The PM confirmed hypothetical codes are fine; real ones would come from the machine documentation |
 | 10:18 | Each alert has a "Raw data" view showing the payload as received and any corrections made | N11: experienced operators want the raw data; it also explains every "Data issue" tag, which a hover tooltip couldn't do on a touch screen |
+| 10:18 | After first load, a failed refresh keeps the last data; offline dims the screen; startup shows "Connecting…" | N5, N7: never a blank or misleading screen |
 | 10:24 | Floor map tiles open a side panel with that machine's problems, readings and guidance | N9: the map should be a way into the problem, not a dead end; it reuses the same components, so it can't disagree |
 | 10:24 | Times older than a day show the date only ("2025-09-14 03:28"), not "459 days ago" | Relative time is only useful within a shift; the mock data is from 2025 |
-| 10:18 | After first load, a failed refresh keeps the last data; offline dims the screen; startup shows "Connecting…" | N5, N7: never a blank or misleading screen |
 
 ## How to run and check
 
