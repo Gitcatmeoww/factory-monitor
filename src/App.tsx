@@ -5,6 +5,8 @@ import { Box, Flex, Heading, HStack, Button } from "@chakra-ui/react";
 import { Dashboard } from "./pages/Dashboard";
 import { Alerts } from "./pages/Alerts";
 import { Topology } from "./pages/Topology";
+import { StatusBar } from "./components/StatusBar";
+import { FactoryDataProvider } from "./state/FactoryData";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,10 +27,10 @@ function NavBar() {
             Dashboard
           </Button>
           <Button as={Link} to="/alerts" variant="ghost" colorScheme="whiteAlpha" size="sm">
-            Alerts
+            Problems
           </Button>
           <Button as={Link} to="/topology" variant="ghost" colorScheme="whiteAlpha" size="sm">
-            Topology
+            Floor map
           </Button>
         </HStack>
       </Flex>
@@ -41,8 +43,10 @@ function App() {
     <ChakraProvider>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
+          <FactoryDataProvider>
           <Box minH="100vh" bg="gray.50">
             <NavBar />
+            <StatusBar />
             <Box as="main">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
@@ -51,6 +55,7 @@ function App() {
               </Routes>
             </Box>
           </Box>
+          </FactoryDataProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </ChakraProvider>
