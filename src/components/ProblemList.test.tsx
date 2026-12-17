@@ -87,7 +87,9 @@ describe("ProblemList", () => {
       problems: [problem({ id: "a", machineName: "Press 1" }), problem({ id: "b", machineName: "Arm 3" })],
       renderDetail: (p) => <p>Detail for {p.machineName}</p>,
     });
-    const [first, second] = screen.getAllByRole("button", { expanded: false });
+    const [first, second] = screen
+      .getAllByRole("button", { expanded: false })
+      .filter((b) => !/raw data/i.test(b.textContent ?? ""));
     await user.click(first);
     expect(first).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Detail for Press 1")).toBeInTheDocument();

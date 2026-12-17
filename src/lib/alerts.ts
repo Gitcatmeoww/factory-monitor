@@ -137,3 +137,10 @@ export function countBySeverity(
   }
   return counts;
 }
+
+/** "1 critical · 2 warning" (non-zero counts only, worst first). */
+export function summaryText(counts: Record<Severity, number>): string {
+  return SEVERITIES.filter((s) => counts[s] > 0)
+    .map((s) => `${counts[s]} ${s}`)
+    .join(" · ");
+}

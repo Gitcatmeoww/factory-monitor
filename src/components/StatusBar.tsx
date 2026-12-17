@@ -1,5 +1,6 @@
 import { Box, Flex, HStack, Text } from "@chakra-ui/react";
 import { connectionState, useFactoryData, useNow } from "../state/FactoryData";
+import { countBySeverity } from "../lib/alerts";
 import { formatAgo, formatClock } from "../lib/time";
 
 const LABEL = {
@@ -9,18 +10,21 @@ const LABEL = {
   offline: { symbol: "○", text: "Offline", color: "red.700", bg: "red.50" },
 } as const;
 
-/** Is what I'm looking at current? Shown on every page. */
+/** Can I trust this screen, and how bad is it overall? (N7, N1) */
 export function StatusBar() {
   const data = useFactoryData();
   const now = useNow(1_000);
   const state = connectionState(data, now);
   const look = LABEL[state];
   const synced = data.lastSyncAt;
+  const open = countBySeverity(data.problems, { openOnly: true });
+  const machines = data.machines.data ?? [];
+  const running = machines.filter((m) => m.status === "running").length;
 
   return (
-    <Box bg={look.bg} borderBottomWidth="1px" px={6} py={2} role="status" aria-live="polite">
-      <Flex justify="space-between" align="center" wrap="wrap" gap={2}>
-        <HStack spacing={2} color={look.color} fontWeight="semibold">
+    <Box bg={look.bg} borderBottomWidth="1px" px={6} py={2}>
+      <Flex justify="space-between" align="center" wrap="wrap" gap={3}>
+        <HStack spacing={2} color={look.color} fontWeight="semibold" role="status" aria-live="polite">
           <Text as="span" aria-hidden>
             {look.symbol}
           </Text>
@@ -36,6 +40,21 @@ export function StatusBar() {
             </Text>
           )}
         </HStack>
+        {machines.length > 0 && (
+          <HStack spacing={4} fontSize="lg" fontWeight="semibold" aria-label="Floor totals">
+            <Text color={open.critical ? "red.700" : "gray.700"}>
+              <span aria-hidden>⛔ </span>
+              {open.critical} critical
+            </Text>
+            <Text color={open.warning ? "orange.700" : "gray.700"}>
+              <span aria-hidden>⚠ </span>
+              {open.warning} warning
+            </Text>
+            <Text color="gray.700">
+              {running}/{machines.length} running
+            </Text>
+          </HStack>
+        )}
         <Text fontSize="sm" color="gray.700">
           {synced ? `Updated ${formatAgo(synced, now)} (${formatClock(synced)})` : "Not updated yet"}
         </Text>

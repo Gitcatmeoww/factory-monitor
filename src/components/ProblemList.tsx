@@ -1,6 +1,7 @@
 import { Box, Button, Flex, HStack, Tag, Text } from "@chakra-ui/react";
 import { useState, type ReactNode } from "react";
 import type { DataIssue, Problem } from "../lib/model";
+import { RawData } from "./RawData";
 import { SeverityBadge } from "./SeverityBadge";
 
 export const DATA_ISSUE_TEXT: Record<DataIssue, string> = {
@@ -94,6 +95,11 @@ export function ProblemList({
                 </Button>
               )}
             </Flex>
+            {!compact && (
+              <Box mt={1}>
+                <RawData problem={p} />
+              </Box>
+            )}
             {isExpanded && renderDetail && (
               <Box id={detailId} mt={3} ml={1} p={3} bg="gray.50" borderRadius="md">
                 {renderDetail(p)}

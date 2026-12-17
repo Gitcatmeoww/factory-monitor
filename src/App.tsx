@@ -1,11 +1,9 @@
 import type React from "react";
 import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import { Box, Flex, Heading, HStack, Button } from "@chakra-ui/react";
-import { Dashboard } from "./pages/Dashboard";
-import { Alerts } from "./pages/Alerts";
-import { Topology } from "./pages/Topology";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Box, Flex, Heading } from "@chakra-ui/react";
+import { Floor } from "./pages/Floor";
 import { StatusBar } from "./components/StatusBar";
 import { FactoryDataProvider, useFactoryData } from "./state/FactoryData";
 
@@ -23,20 +21,15 @@ function NavBar() {
     <Box bg="gray.800" color="white" px={6} py={3}>
       <Flex justify="space-between" align="center">
         <Heading size="md">Factory Monitor</Heading>
-        <HStack spacing={4}>
-          <Button as={Link} to="/" variant="ghost" colorScheme="whiteAlpha" size="sm">
-            Dashboard
-          </Button>
-          <Button as={Link} to="/alerts" variant="ghost" colorScheme="whiteAlpha" size="sm">
-            Problems
-          </Button>
-          <Button as={Link} to="/topology" variant="ghost" colorScheme="whiteAlpha" size="sm">
-            Floor map
-          </Button>
-        </HStack>
       </Flex>
     </Box>
   );
+}
+
+/** Old page links (e.g. a bookmarked /alerts?zone=welding) land on the one screen, filters kept. */
+function ToFloor() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: "/", search }} replace />;
 }
 
 /** While offline, the last data stays readable but visibly dimmed, so nobody mistakes it for live. */
@@ -60,9 +53,8 @@ function App() {
             <StatusBar />
             <Main>
               <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/alerts" element={<Alerts />} />
-                <Route path="/topology" element={<Topology />} />
+                <Route path="/" element={<Floor />} />
+                <Route path="*" element={<ToFloor />} />
               </Routes>
             </Main>
           </Box>

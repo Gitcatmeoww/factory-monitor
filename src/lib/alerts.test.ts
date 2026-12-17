@@ -10,6 +10,7 @@ import {
   countBySeverity,
   mergeProblems,
   normalizeAlert,
+  summaryText,
   sortProblems,
 } from "./alerts";
 
@@ -389,5 +390,14 @@ describe("countBySeverity", () => {
       warning: 2,
       info: 1,
     });
+  });
+});
+
+describe("summaryText", () => {
+  it("lists non-zero counts, worst first", () => {
+    expect(summaryText({ critical: 1, warning: 2, info: 0 })).toBe("1 critical · 2 warning");
+  });
+  it("is empty when there is nothing open", () => {
+    expect(summaryText({ critical: 0, warning: 0, info: 0 })).toBe("");
   });
 });
