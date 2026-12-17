@@ -1,6 +1,8 @@
 # Plan
 
-Goal: help operators find the faulty machine fast and get it running again.
+Primary goal: help operators find the faulty machine fast and get it running again.
+
+Secondary goal(s): open question.
 
 This file mirrors the living plan doc and is updated as the plan changes. Decisions made along the
 way, with times, are logged in `NOTES.md`.
@@ -39,7 +41,7 @@ stops, work piles up in front of it.
 
 - One shared monitor, read from a distance: large numbers, plain words.
 - "Manage" means acknowledge (someone is on it). Resolve and assign need a backend.
-- A calm day has about 10 alerts; a bad night 50 to 60 (PM in scoping).
+- A calm day has about 10 alerts; a bad night 50 to 60.
 - Operators fix machines, not alerts, so the machine is the main unit on screen.
 - The data has no normal ranges, so we set them per machine type from the mock data.
 - Telemetry units are inferred: °C, mm/s, units/h, kW.
